@@ -1,0 +1,117 @@
+import MapKit
+import SwiftUI
+
+struct TripDetailView: View {
+    @EnvironmentObject private var store: TripStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var trip: Trip
+    @State private var position: MapCameraPosition = .automatic
+    @State private var showDeleteConfirmation = false
+    let isCompletion: Bool
+
+    init(trip: Trip, isCompletion: Bool = false) {
+        _trip = State(initialValue: trip)
+        self.isCompletion = isCompletion
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                Map(position: $position) {
+                    ForEach(trip.segments) { segment in
+                        if segment.points.count > 1 {
+                            MapPolyline(coordinates: segment.points.map(\.coordinate))
+                                .stroke(.green, style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+                        }
+                    }
+                }
+                .mapStyle(.standard(elevation: .realistic))
+                .frame(height: 340)
+                .clipShape(RoundedRectangle(cornerRadius: 20))
+                .padding(.horizontal)
+
+                HStack(spacing: 12) {
+                    StatCard(title: "Distance", value: trip.distance.formattedDistance, icon: "road.lanes")
+                    StatCard(title: "Drive time", value: trip.activeDuration.formattedDuration, icon: "clock")
+                }
+                .padding(.horizontal)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Trip title").font(.caption).foregroundStyle(.secondary)
+                    TextField("Optional title", text: $trip.title)
+                        .textFieldStyle(.roundedBorder)
+
+                    Text("Notes").font(.caption).foregroundStyle(.secondary).padding(.top, 8)
+                    TextEditor(text: $trip.notes)
+                        .frame(minHeight: 100)
+                        .padding(8)
+                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+
+                    Text(trip.startedAt, format: .dateTime.weekday(.wide).month(.wide).day().year().hour().minute())
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal)
+
+                if !isCompletion {
+                    Button("Delete Trip", role: .destructive) { showDeleteConfirmation = true }
+                        .padding(.bottom)
+                }
+            }
+            .padding(.top)
+        }
+        .navigationTitle(isCompletion ? "Drive Complete" : trip.displayTitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(isCompletion ? "Done" : "Save") {
+                    store.update(trip)
+                    if isCompletion { dismiss() }
+                }
+            }
+        }
+        .onDisappear { store.update(trip) }
+        .confirmationDialog("Delete this trip permanently?", isPresented: $showDeleteConfirmation) {
+            Button("Delete Trip", role: .destructive) {
+                store.delete(trip)
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+}
+
+private struct StatCard: View {
+    let title: String
+    let value: String
+    let icon: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: icon)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.title3.bold())
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+extension CLLocationDistance {
+    var formattedDistance: String {
+        Measurement(value: self, unit: UnitLength.meters)
+            .converted(to: .miles)
+            .formatted(.measurement(width: .abbreviated, usage: .road))
+    }
+}
+
+extension TimeInterval {
+    var formattedDuration: String {
+        Duration.seconds(self).formatted(.time(pattern: .hourMinute))
+    }
+}
+

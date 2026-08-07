@@ -1,0 +1,24 @@
+# AllRoads
+
+AllRoads is a private iPhone driving journal. Start a drive deliberately, record it in the background, and finish with a permanent map of the route.
+
+## Version 1
+
+- Manual start, pause, resume, and stop controls
+- Background location recording
+- Continuous on-device persistence and interrupted-drive recovery
+- Automatically saved trip summaries
+- Apple Maps route display
+- Local trip history with editable titles and notes
+- No account, cloud service, or network connection required for recording
+
+## Requirements
+
+- Xcode 26 or newer
+- iOS 17 or newer
+- A physical iPhone for meaningful background-location testing
+
+Open `AllRoads.xcodeproj`, select your development team, connect your iPhone, and run.
+
+Location behavior should be tested on a device. The simulator can supply a simulated route, but it cannot reproduce real-world GPS reception or battery behavior.
+

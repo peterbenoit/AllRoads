@@ -1,0 +1,127 @@
+import MapKit
+import SwiftUI
+
+struct DriveView: View {
+    @EnvironmentObject private var recorder: DriveRecorder
+    @Binding var completedTrip: Trip?
+    @State private var position: MapCameraPosition = .userLocation(fallback: .automatic)
+    @State private var showStopConfirmation = false
+    @State private var showDiscardConfirmation = false
+
+    var body: some View {
+        NavigationStack {
+            ZStack(alignment: .bottom) {
+                Map(position: $position) {
+                    UserAnnotation()
+                    if let drive = recorder.activeDrive {
+                        ForEach(drive.segments) { segment in
+                            if segment.points.count > 1 {
+                                MapPolyline(coordinates: segment.points.map(\.coordinate))
+                                    .stroke(.green, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+                            }
+                        }
+                    }
+                }
+                .mapControls {
+                    MapUserLocationButton()
+                    MapCompass()
+                }
+
+                controls
+                    .padding()
+            }
+            .navigationTitle(recorder.activeDrive == nil ? "AllRoads" : recorder.isPaused ? "Drive Paused" : "Recording Drive")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if recorder.activeDrive != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Discard", role: .destructive) { showDiscardConfirmation = true }
+                    }
+                }
+            }
+            .confirmationDialog("Finish this drive?", isPresented: $showStopConfirmation) {
+                Button("Finish and Save") {
+                    completedTrip = recorder.finish()
+                }
+                Button("Keep Recording", role: .cancel) {}
+            } message: {
+                Text("The trip saves automatically and opens its route summary.")
+            }
+            .confirmationDialog("Discard this unfinished drive?", isPresented: $showDiscardConfirmation) {
+                Button("Delete Drive", role: .destructive) { recorder.discard() }
+                Button("Cancel", role: .cancel) {}
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        VStack(spacing: 12) {
+            if let drive = recorder.activeDrive {
+                recordingStats(drive)
+                HStack(spacing: 12) {
+                    Button {
+                        recorder.isPaused ? recorder.resume() : recorder.pause()
+                    } label: {
+                        Label(recorder.isPaused ? "Resume" : "Pause", systemImage: recorder.isPaused ? "play.fill" : "pause.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(SecondaryDriveButtonStyle())
+
+                    Button { showStopConfirmation = true } label: {
+                        Label("Stop", systemImage: "stop.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(StopDriveButtonStyle())
+                }
+            } else {
+                Button { recorder.start() } label: {
+                    Label("Start Drive", systemImage: "record.circle")
+                        .font(.title2.bold())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.green)
+                .controlSize(.large)
+                .accessibilityHint("Begins recording your location in the background")
+            }
+        }
+        .padding()
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func recordingStats(_ drive: ActiveDrive) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            HStack {
+                Label(recorder.isPaused ? "Paused" : "Recording", systemImage: recorder.isPaused ? "pause.circle.fill" : "location.fill")
+                    .foregroundStyle(recorder.isPaused ? .orange : .green)
+                Spacer()
+                Text(Duration.seconds(drive.activeDuration).formatted(.time(pattern: .hourMinuteSecond)))
+                    .monospacedDigit()
+            }
+            .font(.headline)
+        }
+    }
+}
+
+private struct SecondaryDriveButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .padding()
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+private struct StopDriveButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(.white)
+            .padding()
+            .background(.red, in: RoundedRectangle(cornerRadius: 14))
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}

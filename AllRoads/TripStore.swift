@@ -1,0 +1,66 @@
+import Foundation
+
+@MainActor
+final class TripStore: ObservableObject {
+    @Published private(set) var trips: [Trip] = []
+    @Published private(set) var activeDrive: ActiveDrive?
+
+    private struct Archive: Codable {
+        var trips: [Trip] = []
+        var activeDrive: ActiveDrive?
+    }
+
+    private var archiveURL: URL {
+        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return directory.appendingPathComponent("AllRoads", isDirectory: true)
+            .appendingPathComponent("trips.json")
+    }
+
+    func load() async {
+        let url = archiveURL
+        guard let data = try? Data(contentsOf: url),
+              let archive = try? JSONDecoder().decode(Archive.self, from: data) else { return }
+        trips = archive.trips.sorted { $0.startedAt > $1.startedAt }
+        activeDrive = archive.activeDrive
+    }
+
+    func persist(activeDrive: ActiveDrive?) {
+        self.activeDrive = activeDrive
+        save()
+    }
+
+    func finish(_ trip: Trip) {
+        trips.insert(trip, at: 0)
+        activeDrive = nil
+        save()
+    }
+
+    func update(_ trip: Trip) {
+        guard let index = trips.firstIndex(where: { $0.id == trip.id }) else { return }
+        trips[index] = trip
+        save()
+    }
+
+    func delete(_ trip: Trip) {
+        trips.removeAll { $0.id == trip.id }
+        save()
+    }
+
+    func discardActiveDrive() {
+        activeDrive = nil
+        save()
+    }
+
+    private func save() {
+        let archive = Archive(trips: trips, activeDrive: activeDrive)
+        guard let data = try? JSONEncoder().encode(archive) else { return }
+        let directory = archiveURL.deletingLastPathComponent()
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try data.write(to: archiveURL, options: .atomic)
+        } catch {
+            assertionFailure("Unable to save trip archive: \(error)")
+        }
+    }
+}
+
