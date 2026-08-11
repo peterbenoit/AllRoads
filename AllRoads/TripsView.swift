@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TripsView: View {
     @EnvironmentObject private var store: TripStore
+    @State private var tripPendingDeletion: Trip?
 
     var body: some View {
         NavigationStack {
@@ -17,6 +18,12 @@ struct TripsView: View {
                         NavigationLink(value: trip) {
                             TripRow(trip: trip)
                         }
+                        .swipeActions(edge: .trailing) {
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                tripPendingDeletion = trip
+                            }
+                            .tint(.red)
+                        }
                     }
                     .listStyle(.plain)
                 }
@@ -24,6 +31,23 @@ struct TripsView: View {
             .navigationTitle("Trips")
             .navigationDestination(for: Trip.self) { trip in
                 TripDetailView(trip: trip)
+            }
+            .confirmationDialog(
+                "Delete this trip permanently?",
+                isPresented: Binding(
+                    get: { tripPendingDeletion != nil },
+                    set: { if !$0 { tripPendingDeletion = nil } }
+                )
+            ) {
+                Button("Delete Trip", role: .destructive) {
+                    if let trip = tripPendingDeletion {
+                        store.delete(trip)
+                        tripPendingDeletion = nil
+                    }
+                }
+                Button("Cancel", role: .cancel) {
+                    tripPendingDeletion = nil
+                }
             }
         }
     }
@@ -49,4 +73,3 @@ private struct TripRow: View {
         .padding(.vertical, 4)
     }
 }
-

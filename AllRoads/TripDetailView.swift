@@ -63,10 +63,12 @@ struct TripDetailView: View {
         .navigationTitle(isCompletion ? "Drive Complete" : trip.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button(isCompletion ? "Done" : "Save") {
-                    store.update(trip)
-                    if isCompletion { dismiss() }
+            if isCompletion {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        store.update(trip)
+                        dismiss()
+                    }
                 }
             }
         }
@@ -114,4 +116,3 @@ extension TimeInterval {
         Duration.seconds(self).formatted(.time(pattern: .hourMinute))
     }
 }
-
