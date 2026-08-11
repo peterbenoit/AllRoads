@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import UserNotifications
 
 @MainActor
 final class DriveRecorder: NSObject, ObservableObject {
@@ -10,7 +11,10 @@ final class DriveRecorder: NSObject, ObservableObject {
     @Published var errorMessage: String?
 
     private let manager = CLLocationManager()
+    private let inactivityReminder = InactivityReminder()
     private weak var store: TripStore?
+    private var movementAnchor: CLLocation?
+    private var lastReminderResetAt: Date?
 
     override init() {
         super.init()
@@ -43,6 +47,7 @@ final class DriveRecorder: NSObject, ObservableObject {
             resume()
         } else if isAuthorized {
             manager.startUpdatingLocation()
+            prepareInactivityReminder()
         }
     }
 
@@ -57,6 +62,7 @@ final class DriveRecorder: NSObject, ObservableObject {
             manager.requestAlwaysAuthorization()
         case .authorizedAlways, .authorizedWhenInUse:
             manager.startUpdatingLocation()
+            prepareInactivityReminder()
         default:
             errorMessage = "Location access is required to record a drive. Enable it in Settings."
         }
@@ -71,6 +77,7 @@ final class DriveRecorder: NSObject, ObservableObject {
         drive.phase = .paused
         activeDrive = drive
         manager.stopUpdatingLocation()
+        cancelInactivityReminder()
         store?.persist(activeDrive: drive)
     }
 
@@ -82,6 +89,7 @@ final class DriveRecorder: NSObject, ObservableObject {
         activeDrive = drive
         store?.persist(activeDrive: drive)
         manager.startUpdatingLocation()
+        prepareInactivityReminder()
     }
 
     func finish() -> Trip? {
@@ -96,6 +104,7 @@ final class DriveRecorder: NSObject, ObservableObject {
             segments: drive.segments.filter { !$0.points.isEmpty }
         )
         manager.stopUpdatingLocation()
+        cancelInactivityReminder()
         activeDrive = nil
         hasRecoveredDrive = false
         store?.finish(trip)
@@ -104,6 +113,7 @@ final class DriveRecorder: NSObject, ObservableObject {
 
     func discard() {
         manager.stopUpdatingLocation()
+        cancelInactivityReminder()
         activeDrive = nil
         hasRecoveredDrive = false
         store?.discardActiveDrive()
@@ -111,6 +121,43 @@ final class DriveRecorder: NSObject, ObservableObject {
 
     private var isAuthorized: Bool {
         authorizationStatus == .authorizedAlways || authorizationStatus == .authorizedWhenInUse
+    }
+
+    private func prepareInactivityReminder() {
+        movementAnchor = nil
+        lastReminderResetAt = nil
+        Task {
+            guard await inactivityReminder.requestAuthorization(), isRecording else { return }
+            await inactivityReminder.schedule()
+            guard isRecording else {
+                inactivityReminder.cancel()
+                return
+            }
+            lastReminderResetAt = Date()
+        }
+    }
+
+    private func resetInactivityReminderIfVehicleMoved(to location: CLLocation) {
+        let hasVehicleSpeed = location.speed >= 2.5
+        let movedMeaningfully = movementAnchor.map {
+            let distanceThreshold = max(75, location.horizontalAccuracy + $0.horizontalAccuracy)
+            return location.distance(from: $0) >= distanceThreshold
+        } ?? true
+        guard hasVehicleSpeed || movedMeaningfully else { return }
+
+        movementAnchor = location
+        guard lastReminderResetAt.map({ Date().timeIntervalSince($0) >= 30 }) ?? true else { return }
+        lastReminderResetAt = Date()
+        Task {
+            guard isRecording else { return }
+            await inactivityReminder.schedule()
+        }
+    }
+
+    private func cancelInactivityReminder() {
+        movementAnchor = nil
+        lastReminderResetAt = nil
+        inactivityReminder.cancel()
     }
 }
 
@@ -132,6 +179,9 @@ extension DriveRecorder: CLLocationManagerDelegate {
             }
             guard !usable.isEmpty else { return }
             latestLocation = usable.last
+            if let latestLocation {
+                resetInactivityReminderIfVehicleMoved(to: latestLocation)
+            }
             guard var segment = drive.segments.popLast() else { return }
             segment.points.append(contentsOf: usable.map(RoutePoint.init))
             drive.segments.append(segment)
@@ -145,5 +195,41 @@ extension DriveRecorder: CLLocationManagerDelegate {
             guard (error as? CLError)?.code != .locationUnknown else { return }
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+private final class InactivityReminder {
+    private let center = UNUserNotificationCenter.current()
+    private let identifier = "drive-inactivity-reminder"
+    private let interval: TimeInterval = 10 * 60
+
+    func requestAuthorization() async -> Bool {
+        let settings = await center.notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral:
+            return true
+        case .notDetermined:
+            return (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        case .denied:
+            return false
+        @unknown default:
+            return false
+        }
+    }
+
+    func schedule() async {
+        let content = UNMutableNotificationContent()
+        content.title = "Are you still recording?"
+        content.body = "AllRoads hasn’t detected vehicle movement for 10 minutes."
+        content.sound = .default
+
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+        try? await center.add(request)
+    }
+
+    func cancel() {
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removeDeliveredNotifications(withIdentifiers: [identifier])
     }
 }

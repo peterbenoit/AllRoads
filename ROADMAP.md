@@ -12,13 +12,13 @@ The Version 1 feature set is implemented. Before adding more features, validate 
 
 ## Backlog
 
-- Add an inactivity reminder for a drive that may have been left recording after arrival. For the first version, ask **“Are you still recording?”** after 10 minutes without meaningful vehicle movement. Avoid reminders during ordinary stops and offer useful actions such as opening AllRoads or finishing the drive. Treat the movement definition and 10-minute threshold as initial values to validate through real-world testing.
 - Investigate why the live location indicator may stop updating while turn-by-turn navigation is active in another app. Confirm separately whether route recording continues correctly; the indicator itself is not currently a release blocker.
 - Explore route overlay colors with stronger contrast against green map terrain. Keep green unless another color is clearly easier to follow across light, dark, urban, and rural map areas.
 - Share a completed trip's saved map and summary. The first version could be a generated image or standard iOS share sheet; defer the exact format until this becomes a priority.
 
 ## Future directions
 
+- **Unanswered inactivity reminders:** Consider whether a reminder should offer **Finish Drive** and **Keep Recording** actions, send a later follow-up, or eventually end a trip automatically. Treat no response as ambiguous: iOS does not report that a notification was ignored, background timing is not exact, and automatically ending could split a legitimate trip during a long stop.
 - **CarPlay:** Start, view, and finish a drive without handling the phone. Define the smallest safe CarPlay experience and confirm Apple's applicable app-category and entitlement requirements before designing it.
 - **Media on maps:** Attach meaningful media or moments to places along a route. This needs product exploration: photos, audio, music listened to during the drive, annotations, or something else could each lead to a very different feature.
 - **All-routes map:** Show the broader area covered by saved drives, combining visited routes into one explorable map. Explore ways to distinguish overlapping trips—individual colors, time-based colors, selection highlighting, or a coverage-style visualization—without making the map noisy.
@@ -27,4 +27,5 @@ Future features should be chosen after Version 1 validation reveals what is actu
 
 ## Completed
 
+- Added an inactivity reminder that asks **“Are you still recording?”** after 10 minutes without meaningful vehicle movement. The reminder opens AllRoads and is canceled when the drive is paused, finished, or discarded.
 - Added the standard iOS swipe-to-delete action to rows in the Trips list, using the same confirmation behavior as deletion from a trip's detail view.
