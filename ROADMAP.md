@@ -12,7 +12,7 @@ The Version 1 feature set is implemented. Before adding more features, validate 
 
 ## Backlog
 
-- Investigate why the live location indicator may stop updating while turn-by-turn navigation is active in another app. Confirm separately whether route recording continues correctly; the indicator itself is not currently a release blocker.
+- Validate the recorder-driven live location indicator while turn-by-turn navigation is active in another app. The active-drive marker now uses the same Core Location updates saved to the route, making it possible to distinguish a display-only problem from interrupted location delivery; this remains a non-blocking device test.
 - Explore route overlay colors with stronger contrast against green map terrain. Keep green unless another color is clearly easier to follow across light, dark, urban, and rural map areas.
 - Share a completed trip's saved map and summary. The first version could be a generated image or standard iOS share sheet; defer the exact format until this becomes a priority.
 

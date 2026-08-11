@@ -12,7 +12,13 @@ struct DriveView: View {
         NavigationStack {
             ZStack(alignment: .bottom) {
                 Map(position: $position) {
-                    UserAnnotation()
+                    if recorder.activeDrive != nil, let location = recorder.latestLocation {
+                        Annotation("Recorded location", coordinate: location.coordinate) {
+                            RecordedLocationIndicator()
+                        }
+                    } else {
+                        UserAnnotation()
+                    }
                     if let drive = recorder.activeDrive {
                         ForEach(drive.segments) { segment in
                             if segment.points.count > 1 {
@@ -102,6 +108,23 @@ struct DriveView: View {
             }
             .font(.headline)
         }
+    }
+}
+
+private struct RecordedLocationIndicator: View {
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(.blue.opacity(0.2))
+                .frame(width: 30, height: 30)
+            Circle()
+                .fill(.white)
+                .frame(width: 20, height: 20)
+            Circle()
+                .fill(.blue)
+                .frame(width: 14, height: 14)
+        }
+        .accessibilityLabel("Current recorded location")
     }
 }
 

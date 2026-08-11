@@ -167,6 +167,7 @@ extension DriveRecorder: CLLocationManagerDelegate {
             authorizationStatus = manager.authorizationStatus
             if isRecording, isAuthorized {
                 manager.startUpdatingLocation()
+                prepareInactivityReminder()
             }
         }
     }
