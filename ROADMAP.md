@@ -13,7 +13,6 @@ The Version 1 feature set is implemented. Before adding more features, validate 
 ## Backlog
 
 - Validate the recorder-driven live location indicator while turn-by-turn navigation is active in another app. The active-drive marker now uses the same Core Location updates saved to the route, making it possible to distinguish a display-only problem from interrupted location delivery; this remains a non-blocking device test.
-- Explore route overlay colors with stronger contrast against green map terrain. Keep green unless another color is clearly easier to follow across light, dark, urban, and rural map areas.
 - Share a completed trip's saved map and summary. The first version could be a generated image or standard iOS share sheet; defer the exact format until this becomes a priority.
 
 ## Future directions
@@ -27,5 +26,6 @@ Future features should be chosen after Version 1 validation reveals what is actu
 
 ## Completed
 
+- Added a soft white outline beneath the green route overlay to preserve AllRoads' color while improving contrast across varied map terrain.
 - Added an inactivity reminder that asks **“Are you still recording?”** after 10 minutes without meaningful vehicle movement. The reminder opens AllRoads and is canceled when the drive is paused, finished, or discarded.
 - Added the standard iOS swipe-to-delete action to rows in the Trips list, using the same confirmation behavior as deletion from a trip's detail view.

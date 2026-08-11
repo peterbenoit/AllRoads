@@ -23,6 +23,8 @@ struct DriveView: View {
                         ForEach(drive.segments) { segment in
                             if segment.points.count > 1 {
                                 MapPolyline(coordinates: segment.points.map(\.coordinate))
+                                    .stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
+                                MapPolyline(coordinates: segment.points.map(\.coordinate))
                                     .stroke(.green, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
                             }
                         }
