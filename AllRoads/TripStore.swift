@@ -42,8 +42,19 @@ final class TripStore: ObservableObject {
     }
 
     func delete(_ trip: Trip) {
+        trip.photos.forEach(TripPhotoStorage.delete)
         trips.removeAll { $0.id == trip.id }
         save()
+    }
+
+    func deletePhoto(_ photo: TripPhoto, from trip: Trip) -> Trip {
+        guard let index = trips.firstIndex(where: { $0.id == trip.id }) else { return trip }
+        TripPhotoStorage.delete(photo)
+        var updated = trips[index]
+        updated.photos.removeAll { $0.id == photo.id }
+        trips[index] = updated
+        save()
+        return updated
     }
 
     func discardActiveDrive() {
@@ -63,4 +74,3 @@ final class TripStore: ObservableObject {
         }
     }
 }
-

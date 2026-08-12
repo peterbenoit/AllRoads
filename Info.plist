@@ -28,6 +28,8 @@
 	<string>AllRoads records your route while you drive, including when the screen is locked.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>AllRoads uses your location to record and display your drive.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>AllRoads uses the camera to attach photos to your drives.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

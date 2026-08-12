@@ -10,6 +10,7 @@ struct TripDetailView: View {
     @State private var shareFile: URL?
     @State private var isPreparingShare = false
     @State private var shareError: String?
+    @State private var selectedPhoto: TripPhoto?
     let isCompletion: Bool
 
     init(trip: Trip, isCompletion: Bool = false) {
@@ -29,11 +30,56 @@ struct TripDetailView: View {
                                 .stroke(.green, style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
                         }
                     }
+                    ForEach(trip.photos) { photo in
+                        if let coordinate = photo.coordinate {
+                            Annotation("Trip photo", coordinate: coordinate) {
+                                Button {
+                                    selectedPhoto = photo
+                                } label: {
+                                    TripPhotoPin(photo: photo)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
                 }
                 .mapStyle(.standard(elevation: .realistic))
                 .frame(height: 340)
                 .clipShape(RoundedRectangle(cornerRadius: 20))
                 .padding(.horizontal)
+
+                if !trip.photos.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Photos")
+                            .font(.headline)
+
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                            ForEach(trip.photos) { photo in
+                                Button {
+                                    selectedPhoto = photo
+                                } label: {
+                                    Group {
+                                        if let image = TripPhotoStorage.image(for: photo, thumbnail: true) {
+                                            Image(uiImage: image)
+                                                .resizable()
+                                                .scaledToFill()
+                                        } else {
+                                            Image(systemName: "photo")
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .aspectRatio(1, contentMode: .fit)
+                                    .background(.quaternary)
+                                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                                    .clipped()
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .padding(.horizontal)
+                }
 
                 HStack(spacing: 12) {
                     StatCard(title: "Distance", value: trip.distance.formattedDistance, icon: "road.lanes")
@@ -91,6 +137,12 @@ struct TripDetailView: View {
             if let shareFile {
                 ActivityView(file: shareFile, trip: trip)
                     .presentationDetents([.medium, .large])
+            }
+        }
+        .sheet(item: $selectedPhoto) { photo in
+            TripPhotoDetailView(photo: photo) {
+                trip = store.deletePhoto(photo, from: trip)
+                selectedPhoto = nil
             }
         }
         .alert("Unable to Share Trip", isPresented: Binding(

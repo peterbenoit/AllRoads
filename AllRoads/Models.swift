@@ -30,6 +30,39 @@ struct Trip: Codable, Identifiable, Hashable {
     var segments: [RouteSegment]
     var title: String = ""
     var notes: String = ""
+    var photos: [TripPhoto] = []
+
+    init(
+        id: UUID = UUID(),
+        startedAt: Date,
+        endedAt: Date,
+        activeDuration: TimeInterval,
+        segments: [RouteSegment],
+        title: String = "",
+        notes: String = "",
+        photos: [TripPhoto] = []
+    ) {
+        self.id = id
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+        self.activeDuration = activeDuration
+        self.segments = segments
+        self.title = title
+        self.notes = notes
+        self.photos = photos
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        startedAt = try container.decode(Date.self, forKey: .startedAt)
+        endedAt = try container.decode(Date.self, forKey: .endedAt)
+        activeDuration = try container.decode(TimeInterval.self, forKey: .activeDuration)
+        segments = try container.decode([RouteSegment].self, forKey: .segments)
+        title = try container.decodeIfPresent(String.self, forKey: .title) ?? ""
+        notes = try container.decodeIfPresent(String.self, forKey: .notes) ?? ""
+        photos = try container.decodeIfPresent([TripPhoto].self, forKey: .photos) ?? []
+    }
 
     var distance: CLLocationDistance {
         segments.reduce(0) { total, segment in
@@ -46,6 +79,20 @@ struct Trip: Codable, Identifiable, Hashable {
     }
 }
 
+struct TripPhoto: Codable, Identifiable, Hashable {
+    var id = UUID()
+    var capturedAt: Date
+    var latitude: Double?
+    var longitude: Double?
+    var imageFilename: String
+    var thumbnailFilename: String
+
+    var coordinate: CLLocationCoordinate2D? {
+        guard let latitude, let longitude else { return nil }
+        return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+}
+
 enum RecordingPhase: String, Codable {
     case recording
     case paused
@@ -58,9 +105,38 @@ struct ActiveDrive: Codable, Hashable {
     var segments: [RouteSegment] = [RouteSegment()]
     var accumulatedDuration: TimeInterval = 0
     var activeSince: Date? = Date()
+    var photos: [TripPhoto] = []
+
+    init(
+        id: UUID = UUID(),
+        startedAt: Date,
+        phase: RecordingPhase = .recording,
+        segments: [RouteSegment] = [RouteSegment()],
+        accumulatedDuration: TimeInterval = 0,
+        activeSince: Date? = Date(),
+        photos: [TripPhoto] = []
+    ) {
+        self.id = id
+        self.startedAt = startedAt
+        self.phase = phase
+        self.segments = segments
+        self.accumulatedDuration = accumulatedDuration
+        self.activeSince = activeSince
+        self.photos = photos
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        startedAt = try container.decode(Date.self, forKey: .startedAt)
+        phase = try container.decode(RecordingPhase.self, forKey: .phase)
+        segments = try container.decode([RouteSegment].self, forKey: .segments)
+        accumulatedDuration = try container.decode(TimeInterval.self, forKey: .accumulatedDuration)
+        activeSince = try container.decodeIfPresent(Date.self, forKey: .activeSince)
+        photos = try container.decodeIfPresent([TripPhoto].self, forKey: .photos) ?? []
+    }
 
     var activeDuration: TimeInterval {
         accumulatedDuration + (activeSince.map { Date().timeIntervalSince($0) } ?? 0)
     }
 }
-

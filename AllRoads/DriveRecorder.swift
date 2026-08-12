@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import UIKit
 import UserNotifications
 
 @MainActor
@@ -53,6 +54,7 @@ final class DriveRecorder: NSObject, ObservableObject {
 
     func start() {
         guard activeDrive == nil else { return }
+        latestLocation = nil
         let drive = ActiveDrive(startedAt: Date())
         activeDrive = drive
         store?.persist(activeDrive: drive)
@@ -101,22 +103,53 @@ final class DriveRecorder: NSObject, ObservableObject {
             startedAt: drive.startedAt,
             endedAt: Date(),
             activeDuration: drive.accumulatedDuration,
-            segments: drive.segments.filter { !$0.points.isEmpty }
+            segments: drive.segments.filter { !$0.points.isEmpty },
+            photos: drive.photos
         )
         manager.stopUpdatingLocation()
         cancelInactivityReminder()
         activeDrive = nil
+        latestLocation = nil
         hasRecoveredDrive = false
         store?.finish(trip)
         return trip
     }
 
     func discard() {
+        if let activeDrive {
+            activeDrive.photos.forEach(TripPhotoStorage.delete)
+        }
         manager.stopUpdatingLocation()
         cancelInactivityReminder()
         activeDrive = nil
+        latestLocation = nil
         hasRecoveredDrive = false
         store?.discardActiveDrive()
+    }
+
+    func addPhoto(_ image: UIImage) async throws {
+        guard var drive = activeDrive else { return }
+        let location = photoLocation(in: drive)
+        let photo = try TripPhotoStorage.save(
+            image,
+            capturedAt: Date(),
+            coordinate: location?.coordinate
+        )
+        drive.photos.append(photo)
+        activeDrive = drive
+        store?.persist(activeDrive: drive)
+    }
+
+    private func photoLocation(in drive: ActiveDrive) -> CLLocation? {
+        if let latestLocation { return latestLocation }
+        guard let point = drive.segments.last?.points.last else { return nil }
+        return CLLocation(
+            coordinate: point.coordinate,
+            altitude: 0,
+            horizontalAccuracy: -1,
+            verticalAccuracy: -1,
+            timestamp: point.timestamp
+        )
     }
 
     private var isAuthorized: Bool {

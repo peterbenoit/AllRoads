@@ -1,5 +1,7 @@
+import AVFoundation
 import MapKit
 import SwiftUI
+import UIKit
 
 struct DriveView: View {
     @EnvironmentObject private var recorder: DriveRecorder
@@ -7,6 +9,10 @@ struct DriveView: View {
     @State private var position: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var showStopConfirmation = false
     @State private var showDiscardConfirmation = false
+    @State private var showCamera = false
+    @State private var photoError: String?
+    @State private var offerCameraSettings = false
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
@@ -26,6 +32,13 @@ struct DriveView: View {
                                     .stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
                                 MapPolyline(coordinates: segment.points.map(\.coordinate))
                                     .stroke(.green, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+                            }
+                        }
+                        ForEach(drive.photos) { photo in
+                            if let coordinate = photo.coordinate {
+                                Annotation("Trip photo", coordinate: coordinate) {
+                                    TripPhotoPin(photo: photo)
+                                }
                             }
                         }
                     }
@@ -59,6 +72,33 @@ struct DriveView: View {
                 Button("Delete Drive", role: .destructive) { recorder.discard() }
                 Button("Cancel", role: .cancel) {}
             }
+            .fullScreenCover(isPresented: $showCamera) {
+                CameraView { image in
+                    Task {
+                        do {
+                            try await recorder.addPhoto(image)
+                        } catch {
+                            photoError = error.localizedDescription
+                        }
+                    }
+                }
+                .ignoresSafeArea()
+            }
+            .alert("Unable to Add Photo", isPresented: Binding(
+                get: { photoError != nil },
+                set: { if !$0 { photoError = nil } }
+            )) {
+                if offerCameraSettings {
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            openURL(url)
+                        }
+                    }
+                }
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(photoError ?? "Please try again.")
+            }
         }
     }
 
@@ -67,6 +107,13 @@ struct DriveView: View {
         VStack(spacing: 12) {
             if let drive = recorder.activeDrive {
                 recordingStats(drive)
+                Button {
+                    prepareCamera()
+                } label: {
+                    Label("Add Photo", systemImage: "camera.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(SecondaryDriveButtonStyle())
                 HStack(spacing: 12) {
                     Button {
                         recorder.isPaused ? recorder.resume() : recorder.pause()
@@ -97,6 +144,33 @@ struct DriveView: View {
         }
         .padding()
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func prepareCamera() {
+        offerCameraSettings = false
+        guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
+            photoError = "The camera is not available on this device."
+            return
+        }
+
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            showCamera = true
+        case .notDetermined:
+            Task {
+                if await AVCaptureDevice.requestAccess(for: .video) {
+                    showCamera = true
+                } else {
+                    offerCameraSettings = true
+                    photoError = "Allow camera access in Settings to add photos to a drive."
+                }
+            }
+        case .denied, .restricted:
+            offerCameraSettings = true
+            photoError = "Allow camera access in Settings to add photos to a drive."
+        @unknown default:
+            photoError = "The camera is not available."
+        }
     }
 
     private func recordingStats(_ drive: ActiveDrive) -> some View {
