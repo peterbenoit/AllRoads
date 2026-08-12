@@ -7,6 +7,9 @@ struct TripDetailView: View {
     @State private var trip: Trip
     @State private var position: MapCameraPosition = .automatic
     @State private var showDeleteConfirmation = false
+    @State private var shareFile: URL?
+    @State private var isPreparingShare = false
+    @State private var shareError: String?
     let isCompletion: Bool
 
     init(trip: Trip, isCompletion: Bool = false) {
@@ -65,6 +68,12 @@ struct TripDetailView: View {
         .navigationTitle(isCompletion ? "Drive Complete" : trip.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Share Trip", systemImage: "square.and.arrow.up") {
+                    prepareShare()
+                }
+                .disabled(isPreparingShare)
+            }
             if isCompletion {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
@@ -75,6 +84,23 @@ struct TripDetailView: View {
             }
         }
         .onDisappear { store.update(trip) }
+        .sheet(isPresented: Binding(
+            get: { shareFile != nil },
+            set: { if !$0 { removeShareFile() } }
+        )) {
+            if let shareFile {
+                ActivityView(file: shareFile, trip: trip)
+                    .presentationDetents([.medium, .large])
+            }
+        }
+        .alert("Unable to Share Trip", isPresented: Binding(
+            get: { shareError != nil },
+            set: { if !$0 { shareError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(shareError ?? "Please try again.")
+        }
         .confirmationDialog("Delete this trip permanently?", isPresented: $showDeleteConfirmation) {
             Button("Delete Trip", role: .destructive) {
                 store.delete(trip)
@@ -82,6 +108,27 @@ struct TripDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         }
+    }
+
+    private func prepareShare() {
+        store.update(trip)
+        isPreparingShare = true
+
+        Task {
+            do {
+                shareFile = try await TripShareService.makeShareFile(for: trip)
+            } catch {
+                shareError = error.localizedDescription
+            }
+            isPreparingShare = false
+        }
+    }
+
+    private func removeShareFile() {
+        if let shareFile {
+            try? FileManager.default.removeItem(at: shareFile)
+        }
+        shareFile = nil
     }
 }
 

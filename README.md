@@ -10,6 +10,7 @@ AllRoads is a private iPhone driving journal. Start a drive deliberately, record
 - Automatically saved trip summaries
 - Apple Maps route display
 - Local trip history with editable titles and notes
+- Shareable trip images with the saved route and summary
 - No account, cloud service, or network connection required for recording
 
 ## Requirements
@@ -21,4 +22,3 @@ AllRoads is a private iPhone driving journal. Start a drive deliberately, record
 Open `AllRoads.xcodeproj`, select your development team, connect your iPhone, and run.
 
 Location behavior should be tested on a device. The simulator can supply a simulated route, but it cannot reproduce real-world GPS reception or battery behavior.
-
