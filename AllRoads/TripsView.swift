@@ -3,6 +3,14 @@ import SwiftUI
 struct TripsView: View {
     @EnvironmentObject private var store: TripStore
     @State private var tripPendingDeletion: Trip?
+    @State private var browsingMode: BrowsingMode = .list
+
+    private enum BrowsingMode: String, CaseIterable, Identifiable {
+        case list = "List"
+        case map = "Map"
+
+        var id: Self { self }
+    }
 
     var body: some View {
         NavigationStack {
@@ -14,21 +22,39 @@ struct TripsView: View {
                         description: Text("Your completed drives will appear here automatically.")
                     )
                 } else {
-                    List(store.trips) { trip in
-                        NavigationLink(value: trip) {
-                            TripRow(trip: trip)
-                        }
-                        .swipeActions(edge: .trailing) {
-                            Button("Delete", systemImage: "trash", role: .destructive) {
-                                tripPendingDeletion = trip
+                    switch browsingMode {
+                    case .list:
+                        List(store.trips) { trip in
+                            NavigationLink(value: trip) {
+                                TripRow(trip: trip)
                             }
-                            .tint(.red)
+                            .swipeActions(edge: .trailing) {
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    tripPendingDeletion = trip
+                                }
+                                .tint(.red)
+                            }
                         }
+                        .listStyle(.plain)
+                    case .map:
+                        AllRoutesMapView(trips: store.trips)
                     }
-                    .listStyle(.plain)
                 }
             }
             .navigationTitle("Trips")
+            .toolbar {
+                if !store.trips.isEmpty {
+                    ToolbarItem(placement: .principal) {
+                        Picker("Browse trips", selection: $browsingMode) {
+                            ForEach(BrowsingMode.allCases) { mode in
+                                Text(mode.rawValue).tag(mode)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 180)
+                    }
+                }
+            }
             .navigationDestination(for: Trip.self) { trip in
                 TripDetailView(trip: trip)
             }
@@ -53,7 +79,7 @@ struct TripsView: View {
     }
 }
 
-private struct TripRow: View {
+struct TripRow: View {
     let trip: Trip
 
     var body: some View {
