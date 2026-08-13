@@ -5,6 +5,7 @@ struct RootView: View {
     @EnvironmentObject private var recorder: DriveRecorder
     @State private var selectedTab = 0
     @State private var completedTrip: Trip?
+    @State private var isReady = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -20,6 +21,16 @@ struct RootView: View {
         .sheet(item: $completedTrip) { trip in
             NavigationStack { TripDetailView(trip: trip, isCompletion: true) }
         }
+        .task {
+            recorder.connect(to: store)
+            await store.load()
+            recorder.restore(store.activeDrive)
+            isReady = true
+            handlePendingInactivityAction()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: InactivityNotificationActions.responseReceived)) { _ in
+            handlePendingInactivityAction()
+        }
         .alert("Location Problem", isPresented: Binding(
             get: { recorder.errorMessage != nil },
             set: { if !$0 { recorder.errorMessage = nil } }
@@ -28,15 +39,27 @@ struct RootView: View {
         } message: {
             Text(recorder.errorMessage ?? "")
         }
-        .confirmationDialog("Unfinished Drive", isPresented: Binding(
+        .alert("Unfinished Drive", isPresented: Binding(
             get: { recorder.hasRecoveredDrive },
             set: { _ in }
-        ), titleVisibility: .visible) {
+        )) {
             Button("Resume Recording") { recorder.continueRecoveredDrive() }
             Button("Finish and Save") { completedTrip = recorder.finish() }
             Button("Delete Drive", role: .destructive) { recorder.discard() }
         } message: {
             Text("AllRoads recovered a drive that was interrupted before you finished it.")
+        }
+    }
+
+    private func handlePendingInactivityAction() {
+        guard isReady, let action = InactivityNotificationActions.takePending() else { return }
+        switch action {
+        case InactivityNotificationActions.keepRecordingIdentifier:
+            recorder.confirmStillRecording()
+        case InactivityNotificationActions.finishDriveIdentifier:
+            completedTrip = recorder.finish()
+        default:
+            break
         }
     }
 }

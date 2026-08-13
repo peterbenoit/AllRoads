@@ -60,17 +60,19 @@ struct DriveView: View {
                     }
                 }
             }
-            .confirmationDialog("Finish this drive?", isPresented: $showStopConfirmation) {
+            .alert("Finish this drive?", isPresented: $showStopConfirmation) {
                 Button("Finish and Save") {
                     completedTrip = recorder.finish()
                 }
-                Button("Keep Recording", role: .cancel) {}
+                Button("Cancel", role: .cancel) {}
             } message: {
                 Text("The trip saves automatically and opens its route summary.")
             }
-            .confirmationDialog("Discard this unfinished drive?", isPresented: $showDiscardConfirmation) {
+            .alert("Discard this unfinished drive?", isPresented: $showDiscardConfirmation) {
                 Button("Delete Drive", role: .destructive) { recorder.discard() }
                 Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The route and any photos from this unfinished drive will be permanently deleted.")
             }
             .fullScreenCover(isPresented: $showCamera) {
                 CameraView { image in

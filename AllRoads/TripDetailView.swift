@@ -153,12 +153,14 @@ struct TripDetailView: View {
         } message: {
             Text(shareError ?? "Please try again.")
         }
-        .confirmationDialog("Delete this trip permanently?", isPresented: $showDeleteConfirmation) {
+        .alert("Delete this trip permanently?", isPresented: $showDeleteConfirmation) {
             Button("Delete Trip", role: .destructive) {
                 store.delete(trip)
                 dismiss()
             }
             Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The saved route, notes, and photos will be deleted.")
         }
     }
 

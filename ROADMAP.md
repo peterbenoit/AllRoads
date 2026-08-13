@@ -2,7 +2,7 @@
 
 ## Now
 
-Validate the all-routes map during normal use.
+Validate actionable inactivity reminders and centered confirmations during normal use.
 
 ## Completed validation
 
@@ -16,14 +16,15 @@ The Version 1 feature set has been validated during normal driving:
 
 ## Future directions
 
-- **Unanswered inactivity reminders:** Consider whether a reminder should offer **Finish Drive** and **Keep Recording** actions, send a later follow-up, or eventually end a trip automatically. Treat no response as ambiguous: iOS does not report that a notification was ignored, background timing is not exact, and automatically ending could split a legitimate trip during a long stop.
-- **CarPlay:** Start, view, and finish a drive without handling the phone. Define the smallest safe CarPlay experience and confirm Apple's applicable app-category and entitlement requirements before designing it.
+- **CarPlay:** A minimal Driving Task experience is a strong product fit, but Apple requires a paid Developer Program membership and an approved managed entitlement. Defer while AllRoads remains a private personal app.
 - **Photo export:** Optionally export trip photos to the iPhone photo library. Revisit original-resolution storage if AllRoads becomes a source for photo exports.
 
 Future features should be chosen after Version 1 validation reveals what is actually useful in day-to-day driving.
 
 ## Completed
 
+- Added **Keep Recording** and **Finish Drive** actions to inactivity notifications. An unanswered reminder never changes the drive.
+- Replaced anchored confirmation dialogs with consistent centered alerts for finishing, discarding, and deleting.
 - Added a List/Map trip browser with a muted coverage overview, viewport loading, route selection, and a visible-trips drawer.
 - Added app-owned trip photos with in-drive camera capture, location-aware thumbnail pins, a trip gallery, and individual photo deletion.
 - Added a native share sheet that exports a completed trip as an image containing its saved route, title, date, distance, duration, and notes.

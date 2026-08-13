@@ -58,7 +58,7 @@ struct TripsView: View {
             .navigationDestination(for: Trip.self) { trip in
                 TripDetailView(trip: trip)
             }
-            .confirmationDialog(
+            .alert(
                 "Delete this trip permanently?",
                 isPresented: Binding(
                     get: { tripPendingDeletion != nil },
@@ -74,6 +74,8 @@ struct TripsView: View {
                 Button("Cancel", role: .cancel) {
                     tripPendingDeletion = nil
                 }
+            } message: {
+                Text("The saved route, notes, and photos will be deleted.")
             }
         }
     }

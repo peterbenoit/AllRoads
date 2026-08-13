@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct AllRoadsApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var store = TripStore()
     @StateObject private var recorder = DriveRecorder()
 
@@ -10,12 +11,6 @@ struct AllRoadsApp: App {
             RootView()
                 .environmentObject(store)
                 .environmentObject(recorder)
-                .task {
-                    recorder.connect(to: store)
-                    await store.load()
-                    recorder.restore(store.activeDrive)
-                }
         }
     }
 }
-

@@ -73,12 +73,14 @@ struct TripPhotoDetailView: View {
                     }
                 }
             }
-            .confirmationDialog("Delete this photo permanently?", isPresented: $showDeleteConfirmation) {
+            .alert("Delete this photo permanently?", isPresented: $showDeleteConfirmation) {
                 Button("Delete Photo", role: .destructive) {
                     onDelete()
                     dismiss()
                 }
                 Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This photo is stored only in AllRoads and cannot be recovered.")
             }
         }
     }

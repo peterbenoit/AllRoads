@@ -140,6 +140,11 @@ final class DriveRecorder: NSObject, ObservableObject {
         store?.persist(activeDrive: drive)
     }
 
+    func confirmStillRecording() {
+        guard isRecording else { return }
+        prepareInactivityReminder()
+    }
+
     private func photoLocation(in drive: ActiveDrive) -> CLLocation? {
         if let latestLocation { return latestLocation }
         guard let point = drive.segments.last?.points.last else { return nil }
@@ -256,6 +261,7 @@ private final class InactivityReminder {
         content.title = "Are you still recording?"
         content.body = "AllRoads hasn’t detected vehicle movement for 10 minutes."
         content.sound = .default
+        content.categoryIdentifier = InactivityNotificationActions.categoryIdentifier
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
         let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
