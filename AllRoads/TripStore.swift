@@ -57,6 +57,16 @@ final class TripStore: ObservableObject {
         return updated
     }
 
+    func updatePhoto(_ photo: TripPhoto, in trip: Trip) -> Trip {
+        guard let tripIndex = trips.firstIndex(where: { $0.id == trip.id }),
+              let photoIndex = trips[tripIndex].photos.firstIndex(where: { $0.id == photo.id }) else {
+            return trip
+        }
+        trips[tripIndex].photos[photoIndex] = photo
+        save()
+        return trips[tripIndex]
+    }
+
     func discardActiveDrive() {
         activeDrive = nil
         save()

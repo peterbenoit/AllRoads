@@ -6,6 +6,7 @@ struct RootView: View {
     @State private var selectedTab = 0
     @State private var completedTrip: Trip?
     @State private var isReady = false
+    @State private var showInactivityConfirmation = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -49,6 +50,12 @@ struct RootView: View {
         } message: {
             Text("AllRoads recovered a drive that was interrupted before you finished it.")
         }
+        .alert("Are you still driving?", isPresented: $showInactivityConfirmation) {
+            Button("Keep Recording") { recorder.confirmStillRecording() }
+            Button("Finish and Save") { completedTrip = recorder.finish() }
+        } message: {
+            Text("AllRoads hasn’t detected movement for 10 minutes. Do you want to continue recording this drive?")
+        }
     }
 
     private func handlePendingInactivityAction() {
@@ -58,6 +65,8 @@ struct RootView: View {
             recorder.confirmStillRecording()
         case InactivityNotificationActions.finishDriveIdentifier:
             completedTrip = recorder.finish()
+        case InactivityNotificationActions.reviewDriveIdentifier:
+            showInactivityConfirmation = recorder.isRecording
         default:
             break
         }

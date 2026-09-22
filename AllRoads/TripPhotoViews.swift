@@ -1,4 +1,6 @@
+import MapKit
 import SwiftUI
+import UIKit
 
 struct TripPhotoPin: View {
     let photo: TripPhoto
@@ -19,15 +21,35 @@ struct TripPhotoPin: View {
         .clipShape(Circle())
         .overlay(Circle().stroke(.white, lineWidth: 3))
         .shadow(radius: 3, y: 2)
-        .accessibilityLabel("Trip photo")
+        .accessibilityLabel(photo.mapLabel)
     }
 }
 
 struct TripPhotoDetailView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     let photo: TripPhoto
+    let onUpdate: (TripPhoto) -> Void
     let onDelete: () -> Void
     @State private var showDeleteConfirmation = false
+    @State private var title: String
+    @State private var caption: String
+    @State private var isSavingToPhotos = false
+    @State private var didSaveToPhotos = false
+    @State private var photoSaveError: String?
+    @State private var offerPhotosSettings = false
+
+    private var hasGoogleMaps: Bool {
+        UIApplication.shared.canOpenURL(URL(string: "comgooglemaps://")!)
+    }
+
+    init(photo: TripPhoto, onUpdate: @escaping (TripPhoto) -> Void, onDelete: @escaping () -> Void) {
+        self.photo = photo
+        self.onUpdate = onUpdate
+        self.onDelete = onDelete
+        _title = State(initialValue: photo.title)
+        _caption = State(initialValue: photo.caption)
+    }
 
     var body: some View {
         NavigationStack {
@@ -43,6 +65,13 @@ struct TripPhotoDetailView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
+                        TextField("Photo title", text: $title)
+                            .textFieldStyle(.roundedBorder)
+
+                        TextField("Short caption (optional)", text: $caption, axis: .vertical)
+                            .lineLimit(1...2)
+                            .textFieldStyle(.roundedBorder)
+
                         Label {
                             Text(photo.capturedAt, format: .dateTime.weekday(.wide).month(.wide).day().year().hour().minute())
                         } icon: {
@@ -59,13 +88,55 @@ struct TripPhotoDetailView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
+
+                    if let coordinate = photo.coordinate, CLLocationCoordinate2DIsValid(coordinate) {
+                        Menu {
+                            Button("Apple Maps", systemImage: "map") {
+                                saveChanges()
+                                openAppleMaps(to: coordinate)
+                            }
+
+                            if hasGoogleMaps {
+                                Button("Google Maps", systemImage: "map") {
+                                    saveChanges()
+                                    openGoogleMaps(to: coordinate)
+                                }
+                            }
+                        } label: {
+                            Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .padding(.horizontal)
+                    }
+
+                    Button {
+                        saveToPhotos()
+                    } label: {
+                        if isSavingToPhotos {
+                            ProgressView()
+                                .frame(maxWidth: .infinity)
+                        } else {
+                            Label(
+                                didSaveToPhotos ? "Saved to Photos" : "Save Copy to Photos",
+                                systemImage: didSaveToPhotos ? "checkmark.circle.fill" : "square.and.arrow.down"
+                            )
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(isSavingToPhotos || didSaveToPhotos)
+                    .padding(.horizontal)
                 }
             }
             .navigationTitle("Trip Photo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+                    Button("Done") {
+                        saveChanges()
+                        dismiss()
+                    }
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Delete Photo", systemImage: "trash", role: .destructive) {
@@ -82,6 +153,64 @@ struct TripPhotoDetailView: View {
             } message: {
                 Text("This photo is stored only in AllRoads and cannot be recovered.")
             }
+            .alert("Unable to Save Photo", isPresented: Binding(
+                get: { photoSaveError != nil },
+                set: { if !$0 { photoSaveError = nil } }
+            )) {
+                if offerPhotosSettings {
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            openURL(url)
+                        }
+                    }
+                }
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(photoSaveError ?? "Please try again.")
+            }
+            .onDisappear(perform: saveChanges)
         }
+    }
+
+    private func saveChanges() {
+        guard title != photo.title || caption != photo.caption else { return }
+        var updated = photo
+        updated.title = title
+        updated.caption = caption
+        onUpdate(updated)
+    }
+
+    private func saveToPhotos() {
+        guard !isSavingToPhotos, !didSaveToPhotos else { return }
+        isSavingToPhotos = true
+        offerPhotosSettings = false
+
+        Task {
+            defer { isSavingToPhotos = false }
+            do {
+                try await TripPhotoExport.saveToPhotos(photo)
+                didSaveToPhotos = true
+            } catch {
+                offerPhotosSettings = error as? TripPhotoExportError == .accessDenied
+                photoSaveError = error.localizedDescription
+            }
+        }
+    }
+
+    private func openAppleMaps(to coordinate: CLLocationCoordinate2D) {
+        let destination = MKMapItem(placemark: MKPlacemark(coordinate: coordinate))
+        destination.name = title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? "Trip Photo" : title
+        destination.openInMaps(launchOptions: [
+            MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving
+        ])
+    }
+
+    private func openGoogleMaps(to coordinate: CLLocationCoordinate2D) {
+        let destination = "\(coordinate.latitude),\(coordinate.longitude)"
+        guard let url = URL(string: "comgooglemaps://?saddr=&daddr=\(destination)&directionsmode=driving") else {
+            return
+        }
+        UIApplication.shared.open(url)
     }
 }

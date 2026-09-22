@@ -5,6 +5,7 @@ import UIKit
 enum TripShareService {
     private static let imageSize = CGSize(width: 1200, height: 1200)
     private static let mapHeight: CGFloat = 790
+    private static let photoMarkerDiameter: CGFloat = 76
 
     static func makeImage(for trip: Trip) async throws -> UIImage {
         let options = MKMapSnapshotter.Options()
@@ -13,7 +14,7 @@ enum TripShareService {
         options.mapType = .standard
         options.showsBuildings = true
 
-        let coordinates = trip.segments.flatMap(\.points).map(\.coordinate)
+        let coordinates = trip.segments.flatMap(\.points).map(\.coordinate) + trip.photos.compactMap(\.coordinate)
         if let region = region(for: coordinates) {
             options.region = region
         }
@@ -26,6 +27,7 @@ enum TripShareService {
         return renderer.image { context in
             snapshot.image.draw(in: CGRect(origin: .zero, size: options.size))
             drawRoute(trip, on: snapshot, in: context.cgContext)
+            drawPhotoMarkers(trip, on: snapshot, in: context.cgContext)
             drawSummary(trip, in: context.cgContext)
         }
     }
@@ -88,6 +90,54 @@ enum TripShareService {
             context.setLineWidth(8)
             context.strokePath()
         }
+    }
+
+    private static func drawPhotoMarkers(
+        _ trip: Trip,
+        on snapshot: MKMapSnapshotter.Snapshot,
+        in context: CGContext
+    ) {
+        let mapBounds = CGRect(x: 0, y: 0, width: imageSize.width, height: mapHeight)
+
+        for photo in trip.photos {
+            guard let coordinate = photo.coordinate,
+                  let image = TripPhotoStorage.image(for: photo, thumbnail: true) else { continue }
+
+            let point = snapshot.point(for: coordinate)
+            guard mapBounds.contains(point) else { continue }
+
+            let markerRect = CGRect(
+                x: point.x - photoMarkerDiameter / 2,
+                y: point.y - photoMarkerDiameter / 2,
+                width: photoMarkerDiameter,
+                height: photoMarkerDiameter
+            )
+            let photoRect = markerRect.insetBy(dx: 6, dy: 6)
+
+            context.saveGState()
+            context.setShadow(offset: CGSize(width: 0, height: 4), blur: 8, color: UIColor.black.withAlphaComponent(0.35).cgColor)
+            context.setFillColor(UIColor.white.cgColor)
+            context.fillEllipse(in: markerRect)
+            context.restoreGState()
+
+            context.saveGState()
+            context.addEllipse(in: photoRect)
+            context.clip()
+            image.draw(in: aspectFillRect(for: image.size, in: photoRect))
+            context.restoreGState()
+        }
+    }
+
+    private static func aspectFillRect(for imageSize: CGSize, in bounds: CGRect) -> CGRect {
+        guard imageSize.width > 0, imageSize.height > 0 else { return bounds }
+        let scale = max(bounds.width / imageSize.width, bounds.height / imageSize.height)
+        let size = CGSize(width: imageSize.width * scale, height: imageSize.height * scale)
+        return CGRect(
+            x: bounds.midX - size.width / 2,
+            y: bounds.midY - size.height / 2,
+            width: size.width,
+            height: size.height
+        )
     }
 
     private static func drawSummary(_ trip: Trip, in context: CGContext) {
@@ -153,10 +203,18 @@ struct ActivityView: UIViewControllerRepresentable {
             subject: trip.displayTitle,
             body: trip.notes.trimmingCharacters(in: .whitespacesAndNewlines)
         )
-        return UIActivityViewController(
-            activityItems: [file, tripDetails],
+        let photoFiles = trip.photos
+            .map { TripPhotoStorage.fileURL(for: $0) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+        let controller = UIActivityViewController(
+            activityItems: [file] + photoFiles + [tripDetails],
             applicationActivities: nil
         )
+        // Mail does not consistently ask every activity-item source for a subject when
+        // multiple file attachments are present. Setting it on the controller covers
+        // that path while TripShareDetails continues to support other mail activities.
+        controller.setValue(trip.displayTitle, forKey: "subject")
+        return controller
     }
 
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}

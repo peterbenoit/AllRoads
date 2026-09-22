@@ -5,6 +5,7 @@ enum InactivityNotificationActions {
     static let categoryIdentifier = "DRIVE_INACTIVITY"
     static let keepRecordingIdentifier = "KEEP_RECORDING"
     static let finishDriveIdentifier = "FINISH_DRIVE"
+    static let reviewDriveIdentifier = "REVIEW_DRIVE"
     static let responseReceived = Notification.Name("InactivityNotificationResponseReceived")
 
     private static let pendingActionKey = "pending-inactivity-notification-action"
@@ -12,12 +13,13 @@ enum InactivityNotificationActions {
     static func register() {
         let keepRecording = UNNotificationAction(
             identifier: keepRecordingIdentifier,
-            title: "Keep Recording"
+            title: "Keep Recording",
+            options: [.foreground]
         )
         let finishDrive = UNNotificationAction(
             identifier: finishDriveIdentifier,
             title: "Finish Drive",
-            options: [.destructive]
+            options: [.destructive, .foreground]
         )
         let category = UNNotificationCategory(
             identifier: categoryIdentifier,
@@ -63,9 +65,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         let identifier = response.actionIdentifier
-        if identifier == InactivityNotificationActions.keepRecordingIdentifier ||
-            identifier == InactivityNotificationActions.finishDriveIdentifier {
-            InactivityNotificationActions.storePending(identifier)
+        let pendingIdentifier: String?
+        switch identifier {
+        case InactivityNotificationActions.keepRecordingIdentifier,
+             InactivityNotificationActions.finishDriveIdentifier:
+            pendingIdentifier = identifier
+        case UNNotificationDefaultActionIdentifier:
+            pendingIdentifier = InactivityNotificationActions.reviewDriveIdentifier
+        default:
+            pendingIdentifier = nil
+        }
+        if let pendingIdentifier {
+            InactivityNotificationActions.storePending(pendingIdentifier)
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: InactivityNotificationActions.responseReceived, object: nil)
             }

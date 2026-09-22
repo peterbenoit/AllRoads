@@ -258,9 +258,10 @@ private final class InactivityReminder {
 
     func schedule() async {
         let content = UNMutableNotificationContent()
-        content.title = "Are you still recording?"
-        content.body = "AllRoads hasn’t detected vehicle movement for 10 minutes."
+        content.title = "Are you still driving?"
+        content.body = "AllRoads hasn’t detected movement for 10 minutes. Continue recording or finish this drive."
         content.sound = .default
+        content.interruptionLevel = .timeSensitive
         content.categoryIdentifier = InactivityNotificationActions.categoryIdentifier
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)

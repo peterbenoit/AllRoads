@@ -22,6 +22,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.navigation</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>comgooglemaps</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
@@ -30,6 +34,8 @@
 	<string>AllRoads uses your location to record and display your drive.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>AllRoads uses the camera to attach photos to your drives.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>AllRoads saves copies of your trip photos to your Photos library when you choose to export them.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

@@ -17,12 +17,13 @@ The Version 1 feature set has been validated during normal driving:
 ## Future directions
 
 - **CarPlay:** A minimal Driving Task experience is a strong product fit, but Apple requires a paid Developer Program membership and an approved managed entitlement. Defer while AllRoads remains a private personal app.
-- **Photo export:** Optionally export trip photos to the iPhone photo library. Revisit original-resolution storage if AllRoads becomes a source for photo exports.
+- **Photo export:** Consider exporting every photo from a trip at once and retaining original-resolution captures if AllRoads becomes a primary source for photo exports.
 
 Future features should be chosen after Version 1 validation reveals what is actually useful in day-to-day driving.
 
 ## Completed
 
+- Added individual **Save Copy to Photos** export with the photo's capture date and saved location, using add-only library access.
 - Added **Keep Recording** and **Finish Drive** actions to inactivity notifications. An unanswered reminder never changes the drive.
 - Replaced anchored confirmation dialogs with consistent centered alerts for finishing, discarding, and deleting.
 - Added a List/Map trip browser with a muted coverage overview, viewport loading, route selection, and a visible-trips drawer.

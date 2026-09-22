@@ -86,6 +86,49 @@ struct TripPhoto: Codable, Identifiable, Hashable {
     var longitude: Double?
     var imageFilename: String
     var thumbnailFilename: String
+    var title: String = ""
+    var caption: String = ""
+
+    var displayTitle: String {
+        title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Trip Photo" : title
+    }
+
+    var mapLabel: String {
+        let trimmedCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmedCaption.isEmpty ? displayTitle : "\(displayTitle): \(trimmedCaption)"
+    }
+
+    init(
+        id: UUID = UUID(),
+        capturedAt: Date,
+        latitude: Double?,
+        longitude: Double?,
+        imageFilename: String,
+        thumbnailFilename: String,
+        title: String = "",
+        caption: String = ""
+    ) {
+        self.id = id
+        self.capturedAt = capturedAt
+        self.latitude = latitude
+        self.longitude = longitude
+        self.imageFilename = imageFilename
+        self.thumbnailFilename = thumbnailFilename
+        self.title = title
+        self.caption = caption
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        capturedAt = try container.decode(Date.self, forKey: .capturedAt)
+        latitude = try container.decodeIfPresent(Double.self, forKey: .latitude)
+        longitude = try container.decodeIfPresent(Double.self, forKey: .longitude)
+        imageFilename = try container.decode(String.self, forKey: .imageFilename)
+        thumbnailFilename = try container.decode(String.self, forKey: .thumbnailFilename)
+        title = try container.decodeIfPresent(String.self, forKey: .title) ?? ""
+        caption = try container.decodeIfPresent(String.self, forKey: .caption) ?? ""
+    }
 
     var coordinate: CLLocationCoordinate2D? {
         guard let latitude, let longitude else { return nil }

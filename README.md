@@ -11,6 +11,7 @@ AllRoads is a private iPhone driving journal. Start a drive deliberately, record
 - Apple Maps route display
 - Local trip history with editable titles and notes
 - App-owned trip photos with map pins, capture details, and a gallery
+- Save an individual trip photo copy to the iPhone Photos library
 - Shareable trip images with the saved route and summary
 - No account, cloud service, or network connection required for recording
 

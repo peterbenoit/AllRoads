@@ -32,7 +32,7 @@ struct TripDetailView: View {
                     }
                     ForEach(trip.photos) { photo in
                         if let coordinate = photo.coordinate {
-                            Annotation("Trip photo", coordinate: coordinate) {
+                            Annotation(photo.mapLabel, coordinate: coordinate) {
                                 Button {
                                     selectedPhoto = photo
                                 } label: {
@@ -140,10 +140,16 @@ struct TripDetailView: View {
             }
         }
         .sheet(item: $selectedPhoto) { photo in
-            TripPhotoDetailView(photo: photo) {
-                trip = store.deletePhoto(photo, from: trip)
-                selectedPhoto = nil
-            }
+            TripPhotoDetailView(
+                photo: photo,
+                onUpdate: { updatedPhoto in
+                    trip = store.updatePhoto(updatedPhoto, in: trip)
+                },
+                onDelete: {
+                    trip = store.deletePhoto(photo, from: trip)
+                    selectedPhoto = nil
+                }
+            )
         }
         .alert("Unable to Share Trip", isPresented: Binding(
             get: { shareError != nil },

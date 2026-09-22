@@ -18,13 +18,7 @@ struct DriveView: View {
         NavigationStack {
             ZStack(alignment: .bottom) {
                 Map(position: $position) {
-                    if recorder.activeDrive != nil, let location = recorder.latestLocation {
-                        Annotation("Recorded location", coordinate: location.coordinate) {
-                            RecordedLocationIndicator()
-                        }
-                    } else {
-                        UserAnnotation()
-                    }
+                    UserAnnotation()
                     if let drive = recorder.activeDrive {
                         ForEach(drive.segments) { segment in
                             if segment.points.count > 1 {
@@ -36,7 +30,7 @@ struct DriveView: View {
                         }
                         ForEach(drive.photos) { photo in
                             if let coordinate = photo.coordinate {
-                                Annotation("Trip photo", coordinate: coordinate) {
+                                Annotation(photo.mapLabel, coordinate: coordinate) {
                                     TripPhotoPin(photo: photo)
                                 }
                             }
@@ -68,6 +62,7 @@ struct DriveView: View {
             } message: {
                 Text("The trip saves automatically and opens its route summary.")
             }
+            .tint(.blue)
             .alert("Discard this unfinished drive?", isPresented: $showDiscardConfirmation) {
                 Button("Delete Drive", role: .destructive) { recorder.discard() }
                 Button("Cancel", role: .cancel) {}
@@ -186,23 +181,6 @@ struct DriveView: View {
             }
             .font(.headline)
         }
-    }
-}
-
-private struct RecordedLocationIndicator: View {
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(.blue.opacity(0.2))
-                .frame(width: 30, height: 30)
-            Circle()
-                .fill(.white)
-                .frame(width: 20, height: 20)
-            Circle()
-                .fill(.blue)
-                .frame(width: 14, height: 14)
-        }
-        .accessibilityLabel("Current recorded location")
     }
 }
 

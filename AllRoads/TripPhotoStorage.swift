@@ -41,8 +41,12 @@ enum TripPhotoStorage {
     }
 
     static func image(for photo: TripPhoto, thumbnail: Bool = false) -> UIImage? {
+        UIImage(contentsOfFile: fileURL(for: photo, thumbnail: thumbnail).path)
+    }
+
+    static func fileURL(for photo: TripPhoto, thumbnail: Bool = false) -> URL {
         let filename = thumbnail ? photo.thumbnailFilename : photo.imageFilename
-        return UIImage(contentsOfFile: directory.appendingPathComponent(filename).path)
+        return directory.appendingPathComponent(filename)
     }
 
     static func delete(_ photo: TripPhoto) {
