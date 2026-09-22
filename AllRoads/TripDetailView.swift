@@ -1,9 +1,11 @@
 import MapKit
 import SwiftUI
+import UIKit
 
 struct TripDetailView: View {
     @EnvironmentObject private var store: TripStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var trip: Trip
     @State private var position: MapCameraPosition = .automatic
     @State private var showDeleteConfirmation = false
@@ -11,6 +13,11 @@ struct TripDetailView: View {
     @State private var isPreparingShare = false
     @State private var shareError: String?
     @State private var selectedPhoto: TripPhoto?
+    @State private var showPhotoExportConfirmation = false
+    @State private var isExportingPhotos = false
+    @State private var didExportPhotos = false
+    @State private var photoExportError: String?
+    @State private var offerPhotosSettings = false
     let isCompletion: Bool
 
     init(trip: Trip, isCompletion: Bool = false) {
@@ -77,8 +84,47 @@ struct TripDetailView: View {
                                 .buttonStyle(.plain)
                             }
                         }
+
+                        Button {
+                            showPhotoExportConfirmation = true
+                        } label: {
+                            if isExportingPhotos {
+                                ProgressView()
+                                    .frame(maxWidth: .infinity)
+                                    .accessibilityLabel("Saving photos to Photos")
+                            } else {
+                                Label(
+                                    didExportPhotos ? "Saved All to Photos" : "Save All to Photos",
+                                    systemImage: didExportPhotos ? "checkmark.circle.fill" : "square.and.arrow.down"
+                                )
+                                .frame(maxWidth: .infinity)
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(isExportingPhotos || didExportPhotos)
+                        .alert("Save \(trip.photos.count) \(trip.photos.count == 1 ? "photo" : "photos") to Photos?", isPresented: $showPhotoExportConfirmation) {
+                            Button(trip.photos.count == 1 ? "Save Photo" : "Save Photos") { saveAllPhotos() }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("Photos already saved individually will be copied again.")
+                        }
                     }
                     .padding(.horizontal)
+                    .alert("Unable to Save Photos", isPresented: Binding(
+                        get: { photoExportError != nil },
+                        set: { if !$0 { photoExportError = nil } }
+                    )) {
+                        if offerPhotosSettings {
+                            Button("Open Settings") {
+                                if let url = URL(string: UIApplication.openSettingsURLString) {
+                                    openURL(url)
+                                }
+                            }
+                        }
+                        Button("OK", role: .cancel) {}
+                    } message: {
+                        Text(photoExportError ?? "Please try again.")
+                    }
                 }
 
                 HStack(spacing: 12) {
@@ -167,6 +213,24 @@ struct TripDetailView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("The saved route, notes, and photos will be deleted.")
+        }
+    }
+
+    private func saveAllPhotos() {
+        guard !isExportingPhotos, !didExportPhotos, !trip.photos.isEmpty else { return }
+        let photos = trip.photos
+        isExportingPhotos = true
+        offerPhotosSettings = false
+
+        Task {
+            defer { isExportingPhotos = false }
+            do {
+                try await TripPhotoExport.saveToPhotos(photos)
+                didExportPhotos = true
+            } catch {
+                offerPhotosSettings = error as? TripPhotoExportError == .accessDenied
+                photoExportError = error.localizedDescription
+            }
         }
     }
 

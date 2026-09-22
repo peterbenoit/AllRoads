@@ -10,19 +10,25 @@ enum TripPhotoExportError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .accessDenied:
-            "Allow AllRoads to add photos in Settings to save this photo to your library."
+            "Allow AllRoads to add photos in Settings to save trip photos to your library."
         case .photoUnavailable:
-            "The photo file is no longer available in AllRoads."
+            "A photo file is no longer available in AllRoads."
         case .saveFailed:
-            "Photos could not save this photo. Please try again."
+            "Photos could not complete the save. Please try again."
         }
     }
 }
 
 enum TripPhotoExport {
     static func saveToPhotos(_ photo: TripPhoto) async throws {
-        let fileURL = TripPhotoStorage.fileURL(for: photo)
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+        try await saveToPhotos([photo])
+    }
+
+    static func saveToPhotos(_ photos: [TripPhoto]) async throws {
+        guard !photos.isEmpty else { return }
+
+        let photoFiles = photos.map { ($0, TripPhotoStorage.fileURL(for: $0)) }
+        guard photoFiles.allSatisfy({ FileManager.default.fileExists(atPath: $0.1.path) }) else {
             throw TripPhotoExportError.photoUnavailable
         }
 
@@ -33,14 +39,16 @@ enum TripPhotoExport {
 
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             PHPhotoLibrary.shared().performChanges {
-                let request = PHAssetCreationRequest.forAsset()
-                let options = PHAssetResourceCreationOptions()
-                options.shouldMoveFile = false
-                request.addResource(with: .photo, fileURL: fileURL, options: options)
-                request.creationDate = photo.capturedAt
+                for (photo, fileURL) in photoFiles {
+                    let request = PHAssetCreationRequest.forAsset()
+                    let options = PHAssetResourceCreationOptions()
+                    options.shouldMoveFile = false
+                    request.addResource(with: .photo, fileURL: fileURL, options: options)
+                    request.creationDate = photo.capturedAt
 
-                if let coordinate = photo.coordinate, CLLocationCoordinate2DIsValid(coordinate) {
-                    request.location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+                    if let coordinate = photo.coordinate, CLLocationCoordinate2DIsValid(coordinate) {
+                        request.location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+                    }
                 }
             } completionHandler: { success, error in
                 if success {
