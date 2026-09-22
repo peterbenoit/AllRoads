@@ -15,7 +15,6 @@ struct TripDetailView: View {
     @State private var selectedPhoto: TripPhoto?
     @State private var showPhotoExportConfirmation = false
     @State private var isExportingPhotos = false
-    @State private var didExportPhotos = false
     @State private var photoExportError: String?
     @State private var offerPhotosSettings = false
     let isCompletion: Bool
@@ -60,6 +59,12 @@ struct TripDetailView: View {
                         Text("Photos")
                             .font(.headline)
 
+                        if exportedPhotoCount > 0 {
+                            Text("\(exportedPhotoCount) of \(trip.photos.count) previously exported to Photos")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                             ForEach(trip.photos) { photo in
                                 Button {
@@ -80,8 +85,18 @@ struct TripDetailView: View {
                                     .background(.quaternary)
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
                                     .clipped()
+                                    .overlay(alignment: .topTrailing) {
+                                        if photo.lastExportedAt != nil {
+                                            Image(systemName: "checkmark.circle.fill")
+                                                .foregroundStyle(.white, .green)
+                                                .font(.title3)
+                                                .padding(8)
+                                        }
+                                    }
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityLabel(photo.mapLabel)
+                                .accessibilityValue(photo.lastExportedAt == nil ? "Export history not recorded" : "Previously exported to Photos")
                             }
                         }
 
@@ -94,19 +109,19 @@ struct TripDetailView: View {
                                     .accessibilityLabel("Saving photos to Photos")
                             } else {
                                 Label(
-                                    didExportPhotos ? "Saved All to Photos" : "Save All to Photos",
-                                    systemImage: didExportPhotos ? "checkmark.circle.fill" : "square.and.arrow.down"
+                                    exportedPhotoCount == trip.photos.count ? "Save All Again" : "Save All to Photos",
+                                    systemImage: "square.and.arrow.down"
                                 )
                                 .frame(maxWidth: .infinity)
                             }
                         }
                         .buttonStyle(.bordered)
-                        .disabled(isExportingPhotos || didExportPhotos)
+                        .disabled(isExportingPhotos)
                         .alert("Save \(trip.photos.count) \(trip.photos.count == 1 ? "photo" : "photos") to Photos?", isPresented: $showPhotoExportConfirmation) {
                             Button(trip.photos.count == 1 ? "Save Photo" : "Save Photos") { saveAllPhotos() }
                             Button("Cancel", role: .cancel) {}
                         } message: {
-                            Text("Photos already saved individually will be copied again.")
+                            Text("This adds new copies, including any photos exported before.")
                         }
                     }
                     .padding(.horizontal)
@@ -189,7 +204,15 @@ struct TripDetailView: View {
             TripPhotoDetailView(
                 photo: photo,
                 onUpdate: { updatedPhoto in
-                    trip = store.updatePhoto(updatedPhoto, in: trip)
+                    trip = store.updatePhotoText(
+                        updatedPhoto.id,
+                        title: updatedPhoto.title,
+                        caption: updatedPhoto.caption,
+                        in: trip
+                    )
+                },
+                onExport: { date in
+                    trip = store.markPhotosExported([photo.id], at: date, in: trip)
                 },
                 onDelete: {
                     trip = store.deletePhoto(photo, from: trip)
@@ -217,7 +240,7 @@ struct TripDetailView: View {
     }
 
     private func saveAllPhotos() {
-        guard !isExportingPhotos, !didExportPhotos, !trip.photos.isEmpty else { return }
+        guard !isExportingPhotos, !trip.photos.isEmpty else { return }
         let photos = trip.photos
         isExportingPhotos = true
         offerPhotosSettings = false
@@ -226,12 +249,16 @@ struct TripDetailView: View {
             defer { isExportingPhotos = false }
             do {
                 try await TripPhotoExport.saveToPhotos(photos)
-                didExportPhotos = true
+                trip = store.markPhotosExported(Set(photos.map(\.id)), at: Date(), in: trip)
             } catch {
                 offerPhotosSettings = error as? TripPhotoExportError == .accessDenied
                 photoExportError = error.localizedDescription
             }
         }
+    }
+
+    private var exportedPhotoCount: Int {
+        trip.photos.filter { $0.lastExportedAt != nil }.count
     }
 
     private func prepareShare() {

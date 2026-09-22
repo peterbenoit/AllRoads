@@ -86,8 +86,10 @@ struct TripPhoto: Codable, Identifiable, Hashable {
     var longitude: Double?
     var imageFilename: String
     var thumbnailFilename: String
+    var originalFilename: String?
     var title: String = ""
     var caption: String = ""
+    var lastExportedAt: Date?
 
     var displayTitle: String {
         title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Trip Photo" : title
@@ -105,8 +107,10 @@ struct TripPhoto: Codable, Identifiable, Hashable {
         longitude: Double?,
         imageFilename: String,
         thumbnailFilename: String,
+        originalFilename: String? = nil,
         title: String = "",
-        caption: String = ""
+        caption: String = "",
+        lastExportedAt: Date? = nil
     ) {
         self.id = id
         self.capturedAt = capturedAt
@@ -114,8 +118,10 @@ struct TripPhoto: Codable, Identifiable, Hashable {
         self.longitude = longitude
         self.imageFilename = imageFilename
         self.thumbnailFilename = thumbnailFilename
+        self.originalFilename = originalFilename
         self.title = title
         self.caption = caption
+        self.lastExportedAt = lastExportedAt
     }
 
     init(from decoder: Decoder) throws {
@@ -126,8 +132,10 @@ struct TripPhoto: Codable, Identifiable, Hashable {
         longitude = try container.decodeIfPresent(Double.self, forKey: .longitude)
         imageFilename = try container.decode(String.self, forKey: .imageFilename)
         thumbnailFilename = try container.decode(String.self, forKey: .thumbnailFilename)
+        originalFilename = try container.decodeIfPresent(String.self, forKey: .originalFilename)
         title = try container.decodeIfPresent(String.self, forKey: .title) ?? ""
         caption = try container.decodeIfPresent(String.self, forKey: .caption) ?? ""
+        lastExportedAt = try container.decodeIfPresent(Date.self, forKey: .lastExportedAt)
     }
 
     var coordinate: CLLocationCoordinate2D? {

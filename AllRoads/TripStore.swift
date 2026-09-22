@@ -57,12 +57,24 @@ final class TripStore: ObservableObject {
         return updated
     }
 
-    func updatePhoto(_ photo: TripPhoto, in trip: Trip) -> Trip {
+    func updatePhotoText(_ photoID: UUID, title: String, caption: String, in trip: Trip) -> Trip {
         guard let tripIndex = trips.firstIndex(where: { $0.id == trip.id }),
-              let photoIndex = trips[tripIndex].photos.firstIndex(where: { $0.id == photo.id }) else {
+              let photoIndex = trips[tripIndex].photos.firstIndex(where: { $0.id == photoID }) else {
             return trip
         }
-        trips[tripIndex].photos[photoIndex] = photo
+        trips[tripIndex].photos[photoIndex].title = title
+        trips[tripIndex].photos[photoIndex].caption = caption
+        save()
+        return trips[tripIndex]
+    }
+
+    func markPhotosExported(_ photoIDs: Set<UUID>, at date: Date, in trip: Trip) -> Trip {
+        guard let tripIndex = trips.firstIndex(where: { $0.id == trip.id }) else { return trip }
+        for photoIndex in trips[tripIndex].photos.indices {
+            if photoIDs.contains(trips[tripIndex].photos[photoIndex].id) {
+                trips[tripIndex].photos[photoIndex].lastExportedAt = date
+            }
+        }
         save()
         return trips[tripIndex]
     }

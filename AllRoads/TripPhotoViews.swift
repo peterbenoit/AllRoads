@@ -30,12 +30,13 @@ struct TripPhotoDetailView: View {
     @Environment(\.openURL) private var openURL
     let photo: TripPhoto
     let onUpdate: (TripPhoto) -> Void
+    let onExport: (Date) -> Void
     let onDelete: () -> Void
     @State private var showDeleteConfirmation = false
     @State private var title: String
     @State private var caption: String
     @State private var isSavingToPhotos = false
-    @State private var didSaveToPhotos = false
+    @State private var lastExportedAt: Date?
     @State private var photoSaveError: String?
     @State private var offerPhotosSettings = false
 
@@ -43,12 +44,19 @@ struct TripPhotoDetailView: View {
         UIApplication.shared.canOpenURL(URL(string: "comgooglemaps://")!)
     }
 
-    init(photo: TripPhoto, onUpdate: @escaping (TripPhoto) -> Void, onDelete: @escaping () -> Void) {
+    init(
+        photo: TripPhoto,
+        onUpdate: @escaping (TripPhoto) -> Void,
+        onExport: @escaping (Date) -> Void,
+        onDelete: @escaping () -> Void
+    ) {
         self.photo = photo
         self.onUpdate = onUpdate
+        self.onExport = onExport
         self.onDelete = onDelete
         _title = State(initialValue: photo.title)
         _caption = State(initialValue: photo.caption)
+        _lastExportedAt = State(initialValue: photo.lastExportedAt)
     }
 
     var body: some View {
@@ -110,6 +118,13 @@ struct TripPhotoDetailView: View {
                         .padding(.horizontal)
                     }
 
+                    if let lastExportedAt {
+                        Text("Last exported to Photos: \(lastExportedAt.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal)
+                    }
+
                     Button {
                         saveToPhotos()
                     } label: {
@@ -118,14 +133,14 @@ struct TripPhotoDetailView: View {
                                 .frame(maxWidth: .infinity)
                         } else {
                             Label(
-                                didSaveToPhotos ? "Saved to Photos" : "Save Copy to Photos",
-                                systemImage: didSaveToPhotos ? "checkmark.circle.fill" : "square.and.arrow.down"
+                                lastExportedAt == nil ? "Save Copy to Photos" : "Save Another Copy",
+                                systemImage: "square.and.arrow.down"
                             )
                             .frame(maxWidth: .infinity)
                         }
                     }
                     .buttonStyle(.bordered)
-                    .disabled(isSavingToPhotos || didSaveToPhotos)
+                    .disabled(isSavingToPhotos)
                     .padding(.horizontal)
                 }
             }
@@ -181,7 +196,7 @@ struct TripPhotoDetailView: View {
     }
 
     private func saveToPhotos() {
-        guard !isSavingToPhotos, !didSaveToPhotos else { return }
+        guard !isSavingToPhotos else { return }
         isSavingToPhotos = true
         offerPhotosSettings = false
 
@@ -189,7 +204,9 @@ struct TripPhotoDetailView: View {
             defer { isSavingToPhotos = false }
             do {
                 try await TripPhotoExport.saveToPhotos(photo)
-                didSaveToPhotos = true
+                let exportedAt = Date()
+                lastExportedAt = exportedAt
+                onExport(exportedAt)
             } catch {
                 offerPhotosSettings = error as? TripPhotoExportError == .accessDenied
                 photoSaveError = error.localizedDescription

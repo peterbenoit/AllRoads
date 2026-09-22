@@ -12,6 +12,8 @@ AllRoads is a private iPhone driving journal. Start a drive deliberately, record
 - Local trip history with editable titles and notes
 - App-owned trip photos with map pins, capture details, and a gallery
 - Save individual or all trip photo copies to the iPhone Photos library
+- See when each trip photo was last exported, with the option to save another copy
+- New captures retain a full-resolution JPEG for Photos export while AllRoads uses smaller display images
 - Shareable trip images with the saved route and summary
 - No account, cloud service, or network connection required for recording
 

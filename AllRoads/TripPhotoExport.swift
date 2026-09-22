@@ -27,7 +27,7 @@ enum TripPhotoExport {
     static func saveToPhotos(_ photos: [TripPhoto]) async throws {
         guard !photos.isEmpty else { return }
 
-        let photoFiles = photos.map { ($0, TripPhotoStorage.fileURL(for: $0)) }
+        let photoFiles = photos.map { ($0, TripPhotoStorage.exportFileURL(for: $0)) }
         guard photoFiles.allSatisfy({ FileManager.default.fileExists(atPath: $0.1.path) }) else {
             throw TripPhotoExportError.photoUnavailable
         }
