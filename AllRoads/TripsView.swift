@@ -3,6 +3,7 @@ import SwiftUI
 struct TripsView: View {
     @EnvironmentObject private var store: TripStore
     @State private var tripPendingDeletion: Trip?
+    @State private var deletionError: String?
     @State private var browsingMode: BrowsingMode = .list
 
     private enum BrowsingMode: String, CaseIterable, Identifiable {
@@ -67,15 +68,32 @@ struct TripsView: View {
             ) {
                 Button("Delete Trip", role: .destructive) {
                     if let trip = tripPendingDeletion {
-                        store.delete(trip)
                         tripPendingDeletion = nil
+                        Task {
+                            do {
+                                if let published = WebShareService.publishedTrip(for: trip.id) {
+                                    try await WebShareService.revoke(published, tripID: trip.id)
+                                }
+                                store.delete(trip)
+                            } catch {
+                                deletionError = "Unable to stop sharing the web page: \(error.localizedDescription)"
+                            }
+                        }
                     }
                 }
                 Button("Cancel", role: .cancel) {
                     tripPendingDeletion = nil
                 }
             } message: {
-                Text("The saved route, notes, and photos will be deleted.")
+                Text("The saved route, notes, and photos will be deleted. If this drive has a shared web page, AllRoads will stop sharing it first.")
+            }
+            .alert("Unable to Delete Trip", isPresented: Binding(
+                get: { deletionError != nil },
+                set: { if !$0 { deletionError = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(deletionError ?? "Please try again.")
             }
         }
     }

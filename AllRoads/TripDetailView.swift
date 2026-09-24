@@ -9,7 +9,9 @@ struct TripDetailView: View {
     @State private var trip: Trip
     @State private var position: MapCameraPosition = .automatic
     @State private var showDeleteConfirmation = false
+    @State private var isDeletingTrip = false
     @State private var shareFile: URL?
+    @State private var showWebShare = false
     @State private var isPreparingShare = false
     @State private var shareError: String?
     @State private var selectedPhoto: TripPhoto?
@@ -165,8 +167,17 @@ struct TripDetailView: View {
                 }
                 .padding(.horizontal)
 
+                Button {
+                    store.update(trip)
+                    showWebShare = true
+                } label: {
+                    Label("Share as Web Page", systemImage: "globe")
+                }
+                .buttonStyle(.bordered)
+
                 if !isCompletion {
                     Button("Delete Trip", role: .destructive) { showDeleteConfirmation = true }
+                        .disabled(isDeletingTrip)
                         .padding(.bottom)
                 }
             }
@@ -220,6 +231,9 @@ struct TripDetailView: View {
                 }
             )
         }
+        .sheet(isPresented: $showWebShare) {
+            WebShareView(trip: trip)
+        }
         .alert("Unable to Share Trip", isPresented: Binding(
             get: { shareError != nil },
             set: { if !$0 { shareError = nil } }
@@ -230,12 +244,11 @@ struct TripDetailView: View {
         }
         .alert("Delete this trip permanently?", isPresented: $showDeleteConfirmation) {
             Button("Delete Trip", role: .destructive) {
-                store.delete(trip)
-                dismiss()
+                deleteTrip()
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The saved route, notes, and photos will be deleted.")
+            Text("The saved route, notes, and photos will be deleted. If this drive has a shared web page, AllRoads will stop sharing it first.")
         }
     }
 
@@ -280,6 +293,22 @@ struct TripDetailView: View {
             try? FileManager.default.removeItem(at: shareFile)
         }
         shareFile = nil
+    }
+
+    private func deleteTrip() {
+        isDeletingTrip = true
+        Task {
+            defer { isDeletingTrip = false }
+            do {
+                if let published = WebShareService.publishedTrip(for: trip.id) {
+                    try await WebShareService.revoke(published, tripID: trip.id)
+                }
+                store.delete(trip)
+                dismiss()
+            } catch {
+                shareError = "Unable to stop sharing the web page: \(error.localizedDescription)"
+            }
+        }
     }
 }
 

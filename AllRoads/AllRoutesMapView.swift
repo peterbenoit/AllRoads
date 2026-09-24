@@ -49,22 +49,40 @@ struct AllRoutesMapView: View {
             }
             .simultaneousGesture(
                 SpatialTapGesture().onEnded { value in
-                    guard let coordinate = proxy.convert(value.location, from: .local) else { return }
-                    selectRoute(near: coordinate)
+                    selectRoute(at: value.location, using: proxy)
                 }
             )
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 visibleTripsDrawer
             }
             .overlay(alignment: .top) {
-                if visibleTrips.count > routeLimit {
-                    Text("Showing 50 most recent visible routes")
-                        .font(.caption)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(.regularMaterial, in: Capsule())
-                        .padding(.top, 8)
+                HStack(spacing: 8) {
+                    if visibleTrips.count > routeLimit {
+                        Text("Showing 50 most recent visible routes")
+                            .font(.caption)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(.regularMaterial, in: Capsule())
+                    }
+
+                    Spacer(minLength: 0)
+
+                    if regionContainingAllTrips != nil {
+                        Button {
+                            showAllTrips()
+                        } label: {
+                            Label("Show All", systemImage: "arrow.up.left.and.arrow.down.right")
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 9)
+                                .background(.regularMaterial, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Show all trips on map")
+                    }
                 }
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
             }
         }
         .onAppear {
@@ -177,23 +195,50 @@ struct AllRoutesMapView: View {
         return coordinates
     }
 
-    private func selectRoute(near coordinate: CLLocationCoordinate2D) {
-        let tolerance = tapToleranceMeters
-        let tapLocation = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
-
-        selectedTripID = displayedTrips.first { trip in
-            trip.segments.contains { segment in
-                return segment.points.contains {
-                    tapLocation.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude)) <= tolerance
-                }
-            }
-        }?.id
+    private func showAllTrips() {
+        guard let region = regionContainingAllTrips else { return }
+        selectedTripID = nil
+        visibleRegion = region
+        withAnimation(.smooth) {
+            position = .region(region)
+        }
     }
 
-    private var tapToleranceMeters: CLLocationDistance {
-        guard let visibleRegion else { return 150 }
-        let visibleWidth = visibleRegion.span.longitudeDelta * 111_000 * cos(visibleRegion.center.latitude * .pi / 180)
-        return max(35, visibleWidth / 12)
+    private func selectRoute(at tap: CGPoint, using proxy: MapProxy) {
+        let maximumTapDistance: CGFloat = 28
+        var closestDistance = maximumTapDistance
+        var closestTripID: Trip.ID?
+
+        for trip in displayedTrips {
+            for segment in trip.segments where segment.points.count > 1 {
+                let screenPoints = simplifiedCoordinates(for: segment)
+                    .map { proxy.convert($0, to: .local) }
+
+                for (start, end) in zip(screenPoints, screenPoints.dropFirst()) {
+                    guard let start, let end else { continue }
+                    let distance = distance(from: tap, toSegmentFrom: start, to: end)
+                    if distance < closestDistance {
+                        closestDistance = distance
+                        closestTripID = trip.id
+                    }
+                }
+            }
+        }
+
+        selectedTripID = closestTripID
+    }
+
+    private func distance(from point: CGPoint, toSegmentFrom start: CGPoint, to end: CGPoint) -> CGFloat {
+        let dx = end.x - start.x
+        let dy = end.y - start.y
+        let lengthSquared = dx * dx + dy * dy
+        guard lengthSquared > 0 else {
+            return hypot(point.x - start.x, point.y - start.y)
+        }
+
+        let projection = ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared
+        let fraction = min(1, max(0, projection))
+        return hypot(point.x - start.x - fraction * dx, point.y - start.y - fraction * dy)
     }
 }
 

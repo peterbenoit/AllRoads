@@ -1,0 +1,36 @@
+{
+  "name": "allroads-shared-trips",
+  "version": "1.0.0",
+  "description": "AllRoads is a private iPhone driving journal. Start a drive deliberately, record it in the background, and finish with a permanent map of the route.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/peterbenoit/AllRoads.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/peterbenoit/AllRoads/issues"
+  },
+  "homepage": "https://github.com/peterbenoit/AllRoads#readme",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.1.0",
+    "@vercel/blob": "^2.8.0",
+    "next": "^16.3.6",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.15",
+    "@types/react": "^19.2.8",
+    "@types/react-dom": "^19.2.3",
+    "typescript": "^5.9.3"
+  }
+}

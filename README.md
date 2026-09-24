@@ -25,4 +25,8 @@ AllRoads is a private iPhone driving journal. Start a drive deliberately, record
 
 Open `AllRoads.xcodeproj`, select your development team, connect your iPhone, and run.
 
+## Shared trip prototype
+
+The app also has an opt-in **Share as Web Page** flow for completed drives. Its separate Vercel companion lives in [`web/`](web/README.md). A published page is a snapshot reached through a secret link; there is no live tracking or viewer account. The owner can stop sharing from the iPhone app. Publishing requires a configured HTTPS deployment, Postgres database, private Blob store, and publishing key. The original drive remains on the phone.
+
 Location behavior should be tested on a device. The simulator can supply a simulated route, but it cannot reproduce real-world GPS reception or battery behavior.
