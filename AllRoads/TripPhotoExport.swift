@@ -10,9 +10,9 @@ enum TripPhotoExportError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .accessDenied:
-            "Allow AllRoads to add photos in Settings to save trip photos to your library."
+            "Allow Went This Way to add photos in Settings to save trip photos to your library."
         case .photoUnavailable:
-            "A photo file is no longer available in AllRoads."
+            "A photo file is no longer available in Went This Way."
         case .saveFailed:
             "Photos could not complete the save. Please try again."
         }

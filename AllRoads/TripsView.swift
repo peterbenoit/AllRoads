@@ -85,7 +85,7 @@ struct TripsView: View {
                     tripPendingDeletion = nil
                 }
             } message: {
-                Text("The saved route, notes, and photos will be deleted. If this drive has a shared web page, AllRoads will stop sharing it first.")
+                Text("The saved route, notes, and photos will be deleted. If this drive has a shared web page, Went This Way will stop sharing it first.")
             }
             .alert("Unable to Delete Trip", isPresented: Binding(
                 get: { deletionError != nil },

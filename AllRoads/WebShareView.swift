@@ -3,7 +3,6 @@ import SwiftUI
 struct WebShareView: View {
     let trip: Trip
     @Environment(\.dismiss) private var dismiss
-    @State private var serverURL = WebShareService.serverURL
     @State private var publisherKey = WebShareService.publisherKey
     @State private var published: PublishedTrip?
     @State private var working = false
@@ -29,19 +28,16 @@ struct WebShareView: View {
                             .disabled(working)
                     }
                     Section {
-                        Text("This is a snapshot. Changes to the drive in AllRoads will not update the shared page.")
+                        Text("This is a snapshot. Changes to the drive in Went This Way will not update the shared page.")
                     }
                 } else {
                     Section("About this page") {
                         Text("Publish a snapshot of this finished drive as a private web page. Anyone with the link can see it and forward it.")
                         Text("The complete route, notes, and all \(trip.photos.count) photos will be uploaded. Review the drive before publishing, especially if it starts or ends at home.")
                     }
-                    Section("Publishing server") {
-                        TextField("https://your-site.vercel.app", text: $serverURL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .keyboardType(.URL)
-                        SecureField("Publishing key", text: $publisherKey)
+                    Section("Publishing access") {
+                        Text("Shared pages are hosted at www.wentthisway.com.")
+                        TextField("Publishing key", text: $publisherKey)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     }
@@ -52,7 +48,7 @@ struct WebShareView: View {
                             if working { ProgressView("Publishing…") }
                             else { Label("Publish Drive", systemImage: "globe") }
                         }
-                        .disabled(working || serverURL.isEmpty || publisherKey.isEmpty)
+                        .disabled(working || publisherKey.isEmpty)
                     } footer: {
                         Text("The publishing key stays in this iPhone's Keychain. The shared page can be revoked from here later.")
                     }
@@ -67,7 +63,7 @@ struct WebShareView: View {
             .confirmationDialog("Stop sharing this drive?", isPresented: $showRevokeConfirmation) {
                 Button("Stop Sharing", role: .destructive) { revoke() }
             } message: {
-                Text("The link will stop working and the uploaded photos will be deleted. Your drive in AllRoads stays on this phone.")
+                Text("The link will stop working and the uploaded photos will be deleted. Your drive in Went This Way stays on this phone.")
             }
         }
     }
@@ -76,7 +72,7 @@ struct WebShareView: View {
         working = true
         Task {
             defer { working = false }
-            do { published = try await WebShareService.publish(trip, serverURL: serverURL, key: publisherKey) }
+            do { published = try await WebShareService.publish(trip, key: publisherKey) }
             catch { errorMessage = error.localizedDescription }
         }
     }

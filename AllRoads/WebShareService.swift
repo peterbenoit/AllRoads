@@ -10,7 +10,7 @@ struct PublishedTrip: Codable {
 }
 
 enum WebShareError: LocalizedError {
-    case invalidServer
+    case missingPublishingKey
     case missingPhoto
     case photoTooLarge
     case unableToSaveLink
@@ -18,7 +18,7 @@ enum WebShareError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidServer: "Enter an HTTPS server URL and a publishing key."
+        case .missingPublishingKey: "Enter your publishing key."
         case .missingPhoto: "One of this trip's photos is missing from the phone."
         case .photoTooLarge: "A photo is too large to publish."
         case .unableToSaveLink: "The iPhone could not save the link needed to stop sharing. The page was not published."
@@ -30,11 +30,7 @@ enum WebShareError: LocalizedError {
 enum WebShareService {
     private static let keychainService = "com.peterbenoit.AllRoads.websharing"
     private static let publisherAccount = "publisher-key"
-
-    static var serverURL: String {
-        get { UserDefaults.standard.string(forKey: "webShare.serverURL") ?? "" }
-        set { UserDefaults.standard.set(newValue, forKey: "webShare.serverURL") }
-    }
+    static let serverURL = "https://www.wentthisway.com"
 
     static var publisherKey: String {
         get { readSecret(publisherAccount) ?? "" }
@@ -46,10 +42,9 @@ enum WebShareService {
         return try? JSONDecoder().decode(PublishedTrip.self, from: data)
     }
 
-    static func publish(_ trip: Trip, serverURL rawURL: String, key: String) async throws -> PublishedTrip {
-        guard let base = URL(string: rawURL.trimmingCharacters(in: .whitespacesAndNewlines)),
-              base.scheme == "https", base.host != nil, base.path.isEmpty || base.path == "/",
-              base.query == nil, base.fragment == nil, !key.isEmpty else { throw WebShareError.invalidServer }
+    static func publish(_ trip: Trip, key: String) async throws -> PublishedTrip {
+        guard !key.isEmpty else { throw WebShareError.missingPublishingKey }
+        let base = URL(string: serverURL)!
         let payload = WebTripPayload(trip: trip)
         var request = URLRequest(url: base.appending(path: "api/trips"))
         request.httpMethod = "POST"
@@ -86,7 +81,6 @@ enum WebShareService {
             try? await revoke(record, tripID: trip.id)
             throw WebShareError.unableToSaveLink
         }
-        WebShareService.serverURL = rawURL
         WebShareService.publisherKey = key
         return record
     }

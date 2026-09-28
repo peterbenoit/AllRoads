@@ -1,4 +1,4 @@
-# AllRoads shared trips
+# Went This Way shared trips
 
 A small web companion for finished drives. The iPhone app uploads a snapshot only when the owner chooses **Share as Web Page**. Viewers receive a secret URL; there are no viewer accounts or live location updates. The URL is a bearer credential: anyone who has it can view or forward the page.
 
@@ -13,11 +13,16 @@ A small web companion for finished drives. The iPhone app uploads a snapshot onl
 
 ## Deploy to Vercel
 
-1. The `allroads-shared-trips` Vercel project already exists in `peterbenoits-projects`. Its **Root Directory** is `web`, framework is Next.js, and access to source files outside `web` is disabled. Connect it to the `peterbenoit/AllRoads` GitHub repository when ready to deploy. No deployment has been made yet.
-2. Add a Neon Postgres database through Vercel Marketplace. Run [`schema.sql`](schema.sql) in its SQL editor.
-3. Create a **private** Vercel Blob store for the project.
-4. Set `PUBLISH_KEY` to a long random value (for example, `openssl rand -base64 48`). Vercel's storage integrations should provide `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN`. Leave `STORAGE_BACKEND` unset in production.
-5. Deploy, then enter the HTTPS deployment URL and the same publishing key in the iPhone app's **Share as Web Page** screen.
+1. The `allroads-shared-trips` Vercel project has <https://www.wentthisway.com> assigned as its production domain, with <https://wentthisway.com> set to redirect to `www`. Confirm both SSL certificates have finished generating before using the custom domain for real sharing. The original <https://allroads-shared-trips.vercel.app> address remains assigned to the project. Its **Root Directory** is `web`, framework is Next.js, and access to source files outside `web` is disabled. Deployments currently use the CLI script below; the project is not connected to GitHub for automatic deployments.
+2. Neon is connected through Vercel Marketplace and the tables in [`schema.sql`](schema.sql) have been created. Neon supplied `ALL_ROADS_DATABASE_URL`; the web app uses it automatically.
+3. The private `allroads-trip-photos` Vercel Blob store is connected to the project for production and preview. Vercel supplied `BLOB_READ_WRITE_TOKEN` automatically. Its files require server authorization; the public trip page serves photos through a route that checks the share link.
+4. Put your `PUBLISH_KEY` (at least 32 characters, generated randomly) in the ignored `web/.env.local` for local use and enter the same key in the iPhone app. Do not put a real key in the tracked `web/.env.example`. Leave `STORAGE_BACKEND` unset in production.
+5. From the repository root, run `bash scripts/deploy-web.sh check`. It verifies the remote Root Directory, audits the CLI upload file list, and builds the web app without deploying. When ready, run `bash scripts/deploy-web.sh prod`. The production command syncs `PUBLISH_KEY` from `web/.env.local` to Vercel as a sensitive variable, checks for Neon and Blob configuration, then deploys.
+6. The iPhone app uses the deployed URL automatically. Enter the same publishing key in its **Share as Web Page** screen the first time; the app saves it in the iPhone Keychain after a successful publish.
+
+Do not run `vercel` from inside `web/`: with this project's Root Directory set to `web`, the CLI tries to resolve `web/web`. A bare `vercel --prod` from the repository root uses `.vercelignore` to exclude native app files, but the checked script is the supported path.
+
+For local development, Next.js reads `web/.env.local` automatically. The local adapter only needs `PUBLISH_KEY` and `STORAGE_BACKEND=local`; it does not need Neon or Blob credentials. `web/.env.example` is a list of available variable names, not a file to fill with secrets or copy wholesale. Vercel uses its own project Environment Variables when deployed.
 
 The publishing key is a single-owner credential for this prototype. It is stored in the iPhone Keychain, but anyone who obtains it could create pages on your deployment. Rotate it if exposed. The revocation secret is device-only; losing the phone can leave a published page that must be removed using the database and Blob dashboard. Multi-device account management is future work.
 
@@ -32,7 +37,7 @@ STORAGE_BACKEND=local PUBLISH_KEY=testing-publish-key-0123456789abcdef npm run s
 In another terminal:
 
 ```bash
-sips -s format jpeg ../AllRoads/Assets.xcassets/AppIcon.appiconset/AllRoadsIcon.png --out /private/tmp/allroads-test.jpg
+sips -s format jpeg ../AllRoads/Assets.xcassets/AppIcon.appiconset/WentThisWayIcon.png --out /private/tmp/allroads-test.jpg
 node tests/e2e.mjs
 ```
 

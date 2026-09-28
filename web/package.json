@@ -1,7 +1,7 @@
 {
   "name": "allroads-shared-trips",
   "version": "1.0.0",
-  "description": "AllRoads is a private iPhone driving journal. Start a drive deliberately, record it in the background, and finish with a permanent map of the route.",
+  "description": "Went This Way is a private iPhone driving journal. Start a drive deliberately, record it in the background, and finish with a permanent map of the route.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

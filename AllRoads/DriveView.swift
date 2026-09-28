@@ -45,7 +45,7 @@ struct DriveView: View {
                 controls
                     .padding()
             }
-            .navigationTitle(recorder.activeDrive == nil ? "AllRoads" : recorder.isPaused ? "Drive Paused" : "Recording Drive")
+            .navigationTitle(recorder.activeDrive == nil ? "Went This Way" : recorder.isPaused ? "Drive Paused" : "Recording Drive")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if recorder.activeDrive != nil {

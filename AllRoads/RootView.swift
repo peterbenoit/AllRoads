@@ -48,13 +48,13 @@ struct RootView: View {
             Button("Finish and Save") { completedTrip = recorder.finish() }
             Button("Delete Drive", role: .destructive) { recorder.discard() }
         } message: {
-            Text("AllRoads recovered a drive that was interrupted before you finished it.")
+            Text("Went This Way recovered a drive that was interrupted before you finished it.")
         }
         .alert("Are you still driving?", isPresented: $showInactivityConfirmation) {
             Button("Keep Recording") { recorder.confirmStillRecording() }
             Button("Finish and Save") { completedTrip = recorder.finish() }
         } message: {
-            Text("AllRoads hasn’t detected movement for 10 minutes. Do you want to continue recording this drive?")
+            Text("Went This Way hasn’t detected movement for 10 minutes. Do you want to continue recording this drive?")
         }
     }
 

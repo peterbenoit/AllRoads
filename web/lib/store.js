@@ -6,8 +6,9 @@ import { del, get, put } from '@vercel/blob';
 const local = () => process.env.STORAGE_BACKEND === 'local';
 const root = path.join(process.cwd(), '.local-data');
 const sql = () => {
-  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
-  return neon(process.env.DATABASE_URL);
+  const databaseUrl = process.env.DATABASE_URL || process.env.ALL_ROADS_DATABASE_URL;
+  if (!databaseUrl) throw new Error('DATABASE_URL or ALL_ROADS_DATABASE_URL is required.');
+  return neon(databaseUrl);
 };
 
 async function readLocal(id) {
@@ -80,7 +81,7 @@ export async function readPhoto(tripId, photoId) {
   const db = sql();
   const rows = await db`SELECT storage_url FROM shared_photos WHERE trip_id = ${tripId} AND id = ${photoId}`;
   if (!rows[0]) return null;
-  const blob = await get(rows[0].storage_url);
+  const blob = await get(rows[0].storage_url, { access: 'private' });
   if (!blob || blob.statusCode !== 200) return null;
   return blob.stream;
 }

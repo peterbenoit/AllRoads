@@ -166,7 +166,7 @@ struct TripPhotoDetailView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This photo is stored only in AllRoads and cannot be recovered.")
+                Text("This photo is stored only in Went This Way and cannot be recovered.")
             }
             .alert("Unable to Save Photo", isPresented: Binding(
                 get: { photoSaveError != nil },

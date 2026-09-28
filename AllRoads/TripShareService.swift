@@ -39,7 +39,7 @@ enum TripShareService {
         }
 
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AllRoads-\(trip.id.uuidString).png")
+            .appendingPathComponent("WentThisWay-\(trip.id.uuidString).png")
         try data.write(to: url, options: .atomic)
         return url
     }

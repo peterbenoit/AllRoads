@@ -1,0 +1,14 @@
+# The Vercel project has Root Directory = web. Keep CLI upload inputs web-only.
+AllRoads/
+AllRoads.xcodeproj/
+Info.plist
+README.md
+ROADMAP.md
+scripts/
+.DS_Store
+.vercelignore
+web/.env*
+web/.gitignore
+web/.local-data/
+web/.next/
+web/node_modules/
